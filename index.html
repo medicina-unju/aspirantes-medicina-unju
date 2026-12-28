@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aspirantes a Medicina UNJu</title>
+<meta name="claude:search" content="Tablero interactivo con el perfil de los aspirantes a la carrera de Medicina de la Universidad Nacional de Jujuy: procedencia por región y departamento, género y edad. Permite filtrar por región, comparar cohortes de ingreso año a año, actualizar los datos subiendo una planilla y descargar el informe en PDF. Estilo de panel de control o dashboard con barras de colores y un mapa esquemático de la provincia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1d1f22);--ink:light-dark(#121314,#eeeff0);--mut:light-dark(#5a6067,#a4a9af);--line:light-dark(#d6d8dc,#2e3135);--acc:light-dark(#e84700,#ff6a26);--soft:light-dark(#f4f5f6,#25282c);
+--valles:light-dark(#257de0,#338ced);--yungas:light-dark(#f47230,#e76624);--quebrada:light-dark(#00b894,#00a888);--puna:light-dark(#f2a600,#d28e05);--extra:light-dark(#ee7fac,#e24d8b);--sd:light-dark(#a3a8ae,#6b7076);
+--mujer:light-dark(#6a4ce2,#9887ef);--varon:light-dark(#008a17,#0aac23);--t1:light-dark(#f7b6a0,#7a2f12);--t2:light-dark(#ec5a24,#e2531c);--t3:light-dark(#8f2a07,#ffb08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;margin:0}h2{font-size:22px;line-height:1.2}h3{font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.panel{background:var(--panel);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.mut{color:var(--mut)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ayuda{display:none;font-size:14px;color:var(--mut);margin:6px 0 0;max-width:70ch}
+body.conayuda .ayuda{display:block}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:clamp(22px,3vw,40px) 0 18px}
+.inst{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
+.inst b{color:var(--ink);font-weight:600}
+.autora{margin:6px 0 0;font-size:14px;color:var(--mut)}
+#titulo{font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:14px 0 10px;max-width:24ch;letter-spacing:-.01em}
+#bajada{max-width:70ch;margin:0;color:var(--mut)}
+.ctrl{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.ctrl .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;min-height:40px;padding:6px 14px;display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.chip i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 10px}
+.btn{min-height:40px;border-radius:10px;border:0;background:var(--acc);color:#fff;padding:8px 16px;font-weight:600}
+.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:40px}
+.sw input{width:20px;height:20px;accent-color:var(--acc)}
+.sp{flex:1}
+@media(max-width:700px){.ctrl{position:static}}
+</style>
+<header class="wrap">
+  <div class="inst"><b>Universidad Nacional de Jujuy</b><span>Escuela Superior de Salud</span><span>Carrera de Medicina</span></div>
+  <p class="autora">Diseño, desarrollo y análisis de datos: Lic. Fabiola Paz · Área SIU Guaraní, Medicina · UNJu</p>
+  <h1 id="titulo">Perfil de los aspirantes a Medicina</h1>
+  <p id="bajada">Aspirantes habilitados para rendir el examen de ingreso.</p>
+</header>
+<div class="ctrl"><div class="wrap">
+  <label class="sw" for="anio">Ingreso <select id="anio" aria-label="Año de ingreso"></select></label>
+  <button type="button" class="chip" id="quitar" data-r="Todas" hidden></button>
+  <span class="sp"></span>
+  <label class="sw" for="verayuda"><input type="checkbox" id="verayuda"> Guía de lectura</label>
+  <button class="btn" id="pdf" type="button">Descargar PDF</button>
+</div></div>
+
+<main id="informe">
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:20px auto}
+.kpi{background:var(--panel);border-radius:14px;padding:16px 18px}
+.kpi b{display:block;font-size:clamp(30px,3.6vw,42px);line-height:1.05;font-weight:600}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi em{font-style:normal;font-size:14px;font-weight:600}
+.up{color:var(--varon)}.down{color:var(--acc)}
+</style>
+<section class="wrap" data-pdf>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.mapbox{display:grid;gap:10px;margin-top:12px}
+[hidden]{display:none!important}
+#mapa{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+#mapa path{cursor:pointer;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#mapa path:hover,#mapa path:focus-visible{stroke:var(--ink);stroke-width:2.5px;outline:none}
+#mapa text{pointer-events:none;paint-order:stroke;stroke-linejoin:round;font-family:Geist,system-ui,Arial,sans-serif}
+.side{display:flex;flex-wrap:wrap;gap:2px 4px}
+.side button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid transparent;background:none;text-align:start;font-size:15px}
+.side button i{width:12px;height:12px;border-radius:3px;flex:none}
+.side button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.side button:hover{background:var(--soft)}
+.fuente{font-size:13px;color:var(--mut);margin:8px 0 0}
+#locs{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.lochead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.extra{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.leyreg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:10px}
+.leyreg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.rows{display:grid;gap:8px;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.row .t{height:22px;background:var(--soft);border-radius:0 4px 4px 0}
+.row .f{height:100%;border-radius:0 4px 4px 0;background:var(--c,var(--ink))}
+.row .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .v span{color:var(--mut);font-size:13px;margin-left:6px}
+button.row{background:none;border:0;padding:4px 0;text-align:start;width:100%;min-height:36px}
+button.row:hover .t{background:color-mix(in srgb,var(--soft) 70%,var(--line))}
+</style>
+<section class="wrap hero" data-pdf>
+  <div class="panel">
+    <h2>¿De dónde vienen?</h2>
+    <p class="mut small" style="margin:4px 0 0">Por departamento de residencia. Tocá un departamento para ver sus localidades.</p>
+    <div class="mapbox">
+      <div class="side" id="side" role="group" aria-label="Filtrar por región"></div>
+      <svg id="mapa" viewBox="0 0 1000 1006.1" role="group" aria-label="Mapa de la provincia de Jujuy por departamento"></svg>
+    </div>
+    <div id="locs" hidden></div>
+    <p class="fuente">Límites departamentales: Instituto Geográfico Nacional; ubicación de localidades: INDEC (localidades censales). Publicados por el Servicio de Normalización de Datos Geográficos (datos.gob.ar).</p>
+    <div class="extra" id="extra"></div>
+    <p class="ayuda">Color más intenso: más aspirantes. Tocá un departamento para ver sus localidades.</p>
+  </div>
+  <div class="panel">
+    <h2>Por región</h2>
+    <p class="mut small" style="margin:4px 0 0">Tocá una región para filtrar.</p>
+    <div class="rows" id="reg"></div>
+    <p class="ayuda">Porcentaje sobre el total de aspirantes del año.</p>
+    <h3 style="margin-top:22px" id="tdep">Departamentos</h3>
+    <div class="rows" id="dep"></div>
+  </div>
+</section>
+
+<style>
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:860px){.dos{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;height:46px;border-radius:8px;overflow:hidden;margin-top:16px;gap:2px;background:var(--panel)}
+.stack div{background:var(--c);min-width:2px}
+.stleg{display:grid;gap:6px;margin-top:12px;font-size:15px}
+.stleg div{display:flex;gap:8px;align-items:center}
+.stleg i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.stleg b{font-weight:600;font-variant-numeric:tabular-nums}
+.hist{display:flex;align-items:flex-end;gap:2px;height:130px;margin-top:16px;border-bottom:1px solid var(--line)}
+.hist div{flex:1;background:var(--c);border-radius:3px 3px 0 0;min-height:1px;position:relative}
+.hist div:hover{outline:2px solid var(--ink)}
+.hx{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:4px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;padding:5px 9px;border-radius:6px;display:none;z-index:9}
+</style>
+<section class="wrap dos" data-pdf>
+  <div class="panel">
+    <h2>Género</h2>
+    <div class="stack" id="gstack"></div>
+    <div class="stleg" id="gleg"></div>
+    <p class="ayuda">"Sin dato": formulario incompleto.</p>
+  </div>
+  <div class="panel">
+    <h2>Edad</h2>
+    <p class="mut small" style="margin:4px 0 0" id="corte">Edad al 1 de febrero del año de ingreso.</p>
+    <div class="rows" id="tramos"></div>
+    <div class="hist" id="hist" aria-label="Cantidad de aspirantes por edad"></div>
+    <div class="hx"><span>17 años</span><span>30</span><span>45 o más</span></div>
+    <p class="ayuda">Arriba, tramos de edad. Abajo, cantidad de aspirantes por edad.</p>
+  </div>
+</section>
+
+<style>
+.hist-sec{margin-top:14px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:14px}
+@media(max-width:860px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.gr{display:grid;gap:12px 22px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.gr{grid-template-columns:minmax(0,1fr)}}
+.grp h3{font-size:15px;margin-bottom:4px}
+.yr{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin:2px 0}
+.yr .t{height:16px;background:var(--soft);border-radius:0 3px 3px 0}
+.yr .f{height:100%;border-radius:0 3px 3px 0;background:var(--c)}
+.yr .f.prev{opacity:.45}
+.yr .v{text-align:end;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:end}
+th:first-child,td:first-child{text-align:start}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.pos{color:var(--varon);font-weight:600}td.neg{color:var(--acc);font-weight:600}
+</style>
+<section class="wrap hist-sec" data-pdf>
+  <div class="panel">
+    <h2 id="thist">Comparación entre años de ingreso</h2>
+    <p class="mut small" style="margin:4px 0 0" id="shist"></p>
+    <div class="cmp">
+      <div><h3>Aspirantes por región y año</h3><div class="gr" id="cmpreg"></div>
+        <p class="ayuda">Barra clara: año anterior. Barra oscura: año seleccionado.</p></div>
+      <div><h3>Indicadores por año</h3><div class="scroll"><table id="cmpind"></table></div>
+</div>
+    </div>
+  </div>
+</section>
+
+<style>
+svg.ch{width:100%;display:block;overflow:visible;margin-top:10px;touch-action:pan-y}
+svg.ch text{font:13px Geist,system-ui,Arial,sans-serif;fill:var(--mut)}
+svg.ch .lab{fill:var(--ink);font-weight:600}
+svg.ch .grid{stroke:var(--line);stroke-width:1}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:6px}
+.cleg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="wrap hist-sec" data-pdf>
+  <div class="panel">
+    <h2>Curvas de comparación</h2>
+    <div class="cmp">
+      <div><h3>Aspirantes por edad</h3><p class="mut small" style="margin:4px 0 0" id="scurva"></p>
+        <div class="cleg" id="lcurva"></div>
+        <svg id="curva" class="ch" height="300" role="img" aria-label="Porcentaje de aspirantes por edad en cada año"></svg>
+        <p class="ayuda">Porcentaje de aspirantes de cada edad sobre el total de cada año.</p></div>
+      <div><h3 id="tpend">Cambio por departamento</h3><p class="mut small" style="margin:4px 0 0" id="spend"></p>
+        <svg id="pend" class="ch" height="440" role="img" aria-label="Aspirantes por departamento en el año anterior y en el año seleccionado"></svg>
+        <p class="ayuda">Izquierda: año anterior. Derecha: año seleccionado. Verde: aumenta; naranja: disminuye. Escala logarítmica.</p></div>
+    </div>
+    <div id="evobox" hidden><h3 style="margin-top:22px">Evolución por región</h3>
+      <svg id="evo" class="ch" height="300" role="img" aria-label="Aspirantes por región a lo largo de los años"></svg>
+      <p class="ayuda">Aspirantes por región en cada año.</p></div>
+  </div>
+</section>
+
+<style>
+.met{margin-top:14px;font-size:15px}
+.met ul{margin:8px 0 0;padding-left:20px}.met li{margin:3px 0}
+</style>
+<section class="wrap met" data-pdf>
+  <div class="panel">
+    <h2>Fuente y criterios</h2>
+    <ul id="metodo"></ul>
+  </div>
+</section>
+</main>
+
+<style>
+.act{margin:14px auto 40px}
+.act form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+.act label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.act input[type=number]{width:110px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 10px}
+.act input[type=file]{min-height:44px;font-size:15px}
+#rep{margin-top:14px;font-size:15px}
+#rep ul{margin:6px 0;padding-left:20px}
+.aviso{background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+footer{padding:0 0 30px;font-size:13px;color:var(--mut)}
+</style>
+<footer class="wrap">Tablero de control diseñado y desarrollado por Lic. Fabiola Paz, Área SIU Guaraní, Carrera de Medicina · Escuela Superior de Salud, Universidad Nacional de Jujuy.</footer>
+
+<style>
+#deck{position:fixed;left:-20000px;top:0;width:1280px;color-scheme:light}
+.slide{width:1280px;height:720px;padding:34px 56px 50px;background:#fff;color:#121314;display:flex;flex-direction:column;overflow:hidden;--panel:#fff;--soft:#f1f2f4;--line:#dcdee2;--ink:#121314;--mut:#5a6067}
+.slide .sh{display:flex;justify-content:space-between;font-size:15px;color:#5a6067;border-bottom:2px solid #e84700;padding-bottom:8px}
+.slide h2{font-size:38px;line-height:1.1;margin:22px 0 4px}
+.slide.port h2{font-size:54px;margin-top:70px;max-width:22ch}
+.slide .ss{font-size:19px;color:#5a6067;margin:0 0 18px;max-width:80ch}
+.slide .sc{flex:1;min-height:0}
+.slide .sa{font-size:18px;color:#121314;margin:0}
+.slide .row{font-size:21px;grid-template-columns:260px minmax(0,1fr) 150px;gap:16px}
+.slide .row .t{height:30px}.slide .rows{gap:12px}
+.slide .row .v span{font-size:17px}
+.slide .dk{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
+.slide .kpi{background:#f1f2f4;padding:20px}.slide .kpi b{font-size:44px}.slide .kpi span,.slide .kpi em{font-size:17px}
+.slide .dmap{display:grid;grid-template-columns:520px 1fr;gap:56px;height:100%;align-items:start}
+.slide .dmap .dm{width:490px;height:490px;overflow:visible}
+.slide svg text{paint-order:stroke;stroke-linejoin:round;font-family:Geist,system-ui,Arial,sans-serif}
+.slide svg.ch{width:100%;display:block}.slide svg.ch text{font-size:19px}
+.slide .dsvg{width:100%;height:100%}
+.slide .stack{height:90px;margin-top:30px}.slide .stleg{font-size:24px;gap:14px;margin-top:30px}.slide .stleg i{width:20px;height:20px}
+.slide .hist{height:230px;margin-top:26px}.slide .hx{font-size:16px}
+.slide .dgr{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 40px}.slide .yr{font-size:20px;grid-template-columns:60px 1fr 80px;margin:6px 0}.slide .yr .t{height:28px}.slide .grp h3{font-size:22px}
+.slide table{font-size:22px}.slide th{font-size:17px}.slide td,.slide th{padding:12px}
+.slide .cleg{font-size:18px}
+.slide ul{font-size:18px;line-height:1.45;margin:0;padding-left:22px}
+.slide .ayuda{display:none!important}
+</style>
+<div id="tip" role="tooltip"></div>
+
+<script id="base" type="application/json">{"2026":{"anio":2026,"rows":[["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",40,5],["Las Yungas","Jujuy","Ledesma","Mujer",20,16],["La Quebrada","Jujuy","Humahuaca","Mujer",null,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",null,3],["Sin dato","Sin dato","Sin dato","Mujer",null,1],["Las Yungas","Jujuy","San Pedro","Mujer",null,1],["Los Valles","Jujuy","El Carmen","Mujer",35,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",18,48],["Extraprovincial","Salta","Capital (Salta)","Mujer",null,1],["Los Valles","Jujuy","El Carmen","Mujer",null,2],["Las Yungas","Jujuy","Ledesma","Mujer",null,1],["La Quebrada","Jujuy","Humahuaca","Varón",null,1],["Los Valles","Jujuy","Palpalá","Mujer",17,3],["Sin dato","Sin dato","Sin dato","Varón",18,1],["Los Valles","Jujuy","El Carmen","Mujer",17,1],["La Quebrada","Jujuy","Tumbaya","Mujer",18,7],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",17,12],["Las Yungas","Jujuy","San Pedro","Mujer",17,4],["Las Yungas","Jujuy","Ledesma","Mujer",18,25],["Las Yungas","Jujuy","San Pedro","Mujer",18,14],["Extraprovincial","Salta","General José de San Martín","Mujer",18,4],["Sin dato","Sin dato","Sin dato","Mujer",17,1],["La Puna","Jujuy","Cochinoca","Mujer",18,3],["Los Valles","Jujuy","Palpalá","Mujer",18,14],["Las Yungas","Jujuy","Ledesma","Mujer",17,2],["Sin dato","Sin dato","Sin dato","Mujer",18,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",18,2],["Los Valles","Jujuy","El Carmen","Mujer",18,14],["La Quebrada","Jujuy","Humahuaca","Mujer",17,1],["Extraprovincial","Salta","Orán","Mujer",18,7],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",19,46],["La Quebrada","Jujuy","Tumbaya","Mujer",19,2],["Las Yungas","Jujuy","Santa Bárbara","Mujer",18,2],["Los Valles","Jujuy","El Carmen","Mujer",19,14],["Las Yungas","Jujuy","Ledesma","Mujer",19,14],["La Puna","Jujuy","Yavi","Mujer",19,2],["Las Yungas","Jujuy","San Pedro","Mujer",19,10],["Los Valles","Jujuy","Palpalá","Varón",18,1],["La Puna","Jujuy","Susques","Mujer",18,1],["La Puna","Jujuy","Yavi","Mujer",18,1],["La Quebrada","Jujuy","Tilcara","Mujer",18,2],["La Puna","Jujuy","Cochinoca","Mujer",19,2],["La Puna","Jujuy","Susques","Mujer",19,1],["Las Yungas","Jujuy","Ledesma","Varón",18,1],["La Quebrada","Jujuy","Tilcara","Mujer",19,1],["Sin dato","Sin dato","Sin dato","Mujer",19,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",19,1],["Los Valles","Jujuy","Palpalá","Mujer",19,4],["Los Valles","Jujuy","El Carmen","Mujer",20,10],["Las Yungas","Jujuy","San Pedro","Varón",19,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",20,19],["Extraprovincial","Salta","Capital (Salta)","Mujer",19,4],["Extraprovincial","Salta","Orán","Mujer",19,1],["La Quebrada","Jujuy","Humahuaca","Mujer",20,3],["Las Yungas","Jujuy","San Pedro","Mujer",20,5],["Extraprovincial","Salta","General José de San Martín","Mujer",19,1],["Los Valles","Jujuy","Palpalá","Mujer",20,5],["Los Valles","Jujuy","El Carmen","Varón",19,2],["Sin dato","Sin dato","Sin dato","Mujer",20,2],["Las Yungas","Jujuy","Santa Bárbara","Mujer",19,1],["La Quebrada","Jujuy","Humahuaca","Mujer",19,2],["Extraprovincial","Salta","Rosario de Lerma","Mujer",20,1],["Los Valles","Jujuy","Palpalá","Varón",19,1],["Las Yungas","Jujuy","Ledesma","Varón",20,1],["La Quebrada","Jujuy","Tumbaya","Mujer",20,3],["Sin dato","Sin dato","Sin dato","Varón",21,1],["Los Valles","Jujuy","El Carmen","Mujer",21,7],["Extraprovincial","Salta","Orán","Mujer",21,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",20,3],["Los Valles","Jujuy","El Carmen","Varón",20,3],["La Puna","Jujuy","Cochinoca","Varón",20,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",21,15],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",21,5],["Las Yungas","Jujuy","San Pedro","Varón",20,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",20,2],["Las Yungas","Jujuy","San Pedro","Mujer",21,3],["Los Valles","Jujuy","Palpalá","Varón",20,2],["Los Valles","Jujuy","Palpalá","Mujer",21,2],["Las Yungas","Jujuy","Ledesma","Varón",21,1],["La Quebrada","Jujuy","Tumbaya","Mujer",21,1],["Las Yungas","Jujuy","Ledesma","Mujer",21,8],["La Quebrada","Jujuy","Humahuaca","Mujer",21,2],["La Puna","Jujuy","Yavi","Mujer",20,1],["Sin dato","Sin dato","Sin dato","Mujer",21,1],["Los Valles","Jujuy","El Carmen","Varón",21,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",22,17],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",22,6],["La Quebrada","Jujuy","Humahuaca","Mujer",22,2],["La Puna","Jujuy","Yavi","Mujer",21,1],["Las Yungas","Jujuy","Ledesma","Mujer",22,7],["Las Yungas","Jujuy","Santa Bárbara","Mujer",22,1],["Los Valles","Jujuy","Palpalá","Mujer",22,2],["La Puna","Jujuy","Yavi","Mujer",22,2],["Los Valles","Jujuy","El Carmen","Varón",22,4],["La Puna","Jujuy","Yavi","Varón",22,1],["La Quebrada","Jujuy","Tilcara","Mujer",21,1],["Las Yungas","Jujuy","Ledesma","Varón",23,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",23,15],["Extraprovincial","Salta","Cerrillos","Mujer",22,1],["Las Yungas","Jujuy","San Pedro","Mujer",23,5],["La Quebrada","Jujuy","Tumbaya","Mujer",23,1],["Los Valles","Jujuy","El Carmen","Mujer",22,3],["Extraprovincial","Río Negro","Adolfo Alsina","Mujer",22,1],["La Puna","Jujuy","Cochinoca","Mujer",23,4],["Las Yungas","Jujuy","Ledesma","Mujer",23,8],["Las Yungas","Jujuy","San Pedro","Mujer",22,2],["Extraprovincial","Salta","Orán","Mujer",23,1],["Los Valles","Jujuy","Palpalá","Varón",23,1],["Los Valles","Jujuy","El Carmen","Varón",23,1],["Extraprovincial","Salta","Orán","Mujer",22,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",24,14],["Los Valles","Jujuy","Palpalá","Mujer",23,4],["La Puna","Jujuy","Yavi","Mujer",24,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",23,1],["Las Yungas","Jujuy","Ledesma","Mujer",24,9],["Los Valles","Jujuy","El Carmen","Mujer",24,5],["La Quebrada","Jujuy","Tumbaya","Varón",24,1],["Las Yungas","Jujuy","Ledesma","Varón",24,2],["La Quebrada","Jujuy","Humahuaca","Mujer",24,2],["Los Valles","Jujuy","El Carmen","Varón",24,2],["Sin dato","Sin dato","Sin dato","Mujer",24,2],["Los Valles","Jujuy","El Carmen","Mujer",23,1],["Las Yungas","Jujuy","San Pedro","Mujer",24,4],["La Quebrada","Jujuy","Tumbaya","Varón",23,1],["La Puna","Jujuy","Yavi","Mujer",23,1],["La Quebrada","Jujuy","Tumbaya","Mujer",24,1],["La Quebrada","Jujuy","Humahuaca","Mujer",23,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",24,3],["Los Valles","Jujuy","Palpalá","Mujer",25,3],["Las Yungas","Jujuy","Santa Bárbara","Mujer",25,1],["La Puna","Jujuy","Santa Catalina","Mujer",24,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",25,2],["Las Yungas","Jujuy","Ledesma","Mujer",25,7],["Los Valles","Jujuy","El Carmen","Mujer",25,2],["Los Valles","Jujuy","Palpalá","Mujer",24,2],["La Quebrada","Jujuy","Tumbaya","Mujer",25,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",25,17],["Las Yungas","Jujuy","Ledesma","Varón",25,3],["Las Yungas","Jujuy","Santa Bárbara","Mujer",24,1],["La Quebrada","Jujuy","Humahuaca","Mujer",25,1],["La Puna","Jujuy","Yavi","Varón",26,1],["Las Yungas","Jujuy","San Pedro","Mujer",25,2],["Las Yungas","Jujuy","Ledesma","Varón",26,1],["Los Valles","Jujuy","Palpalá","Varón",26,1],["Las Yungas","Jujuy","Ledesma","Mujer",26,3],["Las Yungas","Jujuy","San Pedro","Mujer",26,6],["La Quebrada","Jujuy","Tilcara","Varón",25,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",26,13],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",26,2],["Sin dato","Sin dato","Sin dato","Varón",25,1],["Las Yungas","Jujuy","Valle Grande","Mujer",25,1],["Extraprovincial","Salta","Rosario de Lerma","Mujer",25,1],["La Puna","Jujuy","Cochinoca","Varón",26,1],["Las Yungas","Jujuy","Ledesma","Mujer",27,7],["Las Yungas","Jujuy","San Pedro","Mujer",27,5],["La Puna","Jujuy","Yavi","Mujer",26,1],["Sin dato","Sin dato","Sin dato","Mujer",26,1],["Los Valles","Jujuy","El Carmen","Varón",27,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",27,7],["Los Valles","Jujuy","Palpalá","Mujer",26,1],["Los Valles","Jujuy","El Carmen","Mujer",27,4],["Los Valles","Jujuy","Palpalá","Mujer",27,2],["Los Valles","Jujuy","Palpalá","Mujer",28,2],["Las Yungas","Jujuy","Santa Bárbara","Varón",28,1],["Las Yungas","Jujuy","Ledesma","Mujer",28,7],["Sin dato","Sin dato","Sin dato","Mujer",27,1],["La Puna","Jujuy","Cochinoca","Mujer",27,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",28,7],["Las Yungas","Jujuy","Ledesma","Varón",27,1],["Los Valles","Jujuy","El Carmen","Mujer",28,2],["Extraprovincial","Salta","Orán","Mujer",28,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",29,12],["Las Yungas","Jujuy","San Pedro","Mujer",28,2],["Las Yungas","Jujuy","San Pedro","Mujer",29,5],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",28,1],["Las Yungas","Jujuy","Ledesma","Varón",29,1],["Los Valles","Jujuy","El Carmen","Mujer",29,2],["Extraprovincial","Salta","Orán","Mujer",29,1],["Los Valles","Jujuy","El Carmen","Varón",30,1],["Las Yungas","Jujuy","Ledesma","Mujer",30,7],["Las Yungas","Jujuy","Santa Bárbara","Mujer",30,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",30,8],["Los Valles","Jujuy","Palpalá","Mujer",29,1],["La Puna","Jujuy","Susques","Mujer",31,1],["Los Valles","Jujuy","Palpalá","Mujer",30,2],["Los Valles","Jujuy","El Carmen","Mujer",30,1],["Extraprovincial","Salta","General José de San Martín","Mujer",30,1],["Las Yungas","Jujuy","San Pedro","Mujer",30,2],["La Quebrada","Jujuy","Humahuaca","Mujer",30,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",31,11],["Las Yungas","Jujuy","Ledesma","Mujer",31,6],["Los Valles","Jujuy","Palpalá","Varón",31,2],["Extraprovincial","Salta","Rivadavia","Mujer",30,1],["Sin dato","Sin dato","Sin dato","Varón",31,1],["Las Yungas","Jujuy","San Pedro","Mujer",31,5],["Los Valles","Jujuy","Palpalá","Mujer",32,3],["Las Yungas","Jujuy","Ledesma","Varón",32,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",32,11],["Sin dato","Sin dato","Sin dato","Mujer",32,1],["La Quebrada","Jujuy","Tilcara","Mujer",31,1],["Extraprovincial","Salta","General José de San Martín","Mujer",32,1],["Las Yungas","Jujuy","Ledesma","Mujer",32,6],["La Quebrada","Jujuy","Tumbaya","Mujer",32,1],["Los Valles","Jujuy","El Carmen","Mujer",31,1],["Los Valles","Jujuy","El Carmen","Mujer",33,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",33,14],["Los Valles","Jujuy","El Carmen","Mujer",32,1],["Los Valles","Jujuy","Palpalá","Varón",33,3],["Las Yungas","Jujuy","Ledesma","Mujer",33,7],["Los Valles","Jujuy","El Carmen","Varón",32,1],["Las Yungas","Jujuy","San Pedro","Mujer",33,1],["La Quebrada","Jujuy","Humahuaca","Mujer",32,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",34,12],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",33,2],["Las Yungas","Jujuy","Ledesma","Varón",34,1],["Las Yungas","Jujuy","San Pedro","Mujer",34,4],["La Quebrada","Jujuy","Tumbaya","Mujer",34,1],["Sin dato","Sin dato","Sin dato","Mujer",33,1],["Los Valles","Jujuy","Palpalá","Mujer",33,1],["Las Yungas","Jujuy","Ledesma","Mujer",34,2],["Las Yungas","Jujuy","San Pedro","Mujer",35,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",35,9],["Las Yungas","Jujuy","Ledesma","Mujer",35,6],["Las Yungas","Jujuy","Santa Bárbara","Mujer",34,1],["La Puna","Jujuy","Yavi","Mujer",34,2],["Los Valles","Jujuy","San Antonio","Varón",34,1],["Los Valles","Jujuy","Palpalá","Mujer",34,1],["Los Valles","Jujuy","Palpalá","Varón",34,1],["Las Yungas","Jujuy","Ledesma","Varón",35,1],["Sin dato","Sin dato","Sin dato","Mujer",34,1],["Los Valles","Jujuy","Palpalá","Mujer",35,1],["Las Yungas","Jujuy","San Pedro","Mujer",36,3],["Las Yungas","Jujuy","Ledesma","Mujer",36,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",36,8],["Sin dato","Sin dato","Sin dato","Mujer",35,1],["Los Valles","Jujuy","El Carmen","Mujer",36,3],["Sin dato","Sin dato","Sin dato","Mujer",36,1],["Los Valles","Jujuy","Palpalá","Mujer",37,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",37,11],["Las Yungas","Jujuy","Ledesma","Varón",36,1],["Las Yungas","Jujuy","San Pedro","Mujer",37,3],["La Quebrada","Jujuy","Tumbaya","Varón",36,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",38,3],["Las Yungas","Jujuy","Ledesma","Mujer",37,5],["Las Yungas","Jujuy","Ledesma","Mujer",38,3],["Las Yungas","Jujuy","Ledesma","Mujer",39,5],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",39,8],["Sin dato","Sin dato","Sin dato","Mujer",39,1],["Los Valles","Jujuy","El Carmen","Mujer",39,3],["Los Valles","Jujuy","Palpalá","Mujer",40,1],["Las Yungas","Jujuy","Ledesma","Mujer",40,3],["Los Valles","Jujuy","Palpalá","Varón",40,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",39,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",41,2],["Las Yungas","Jujuy","Ledesma","Mujer",41,5],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",40,1],["Los Valles","Jujuy","Palpalá","Mujer",41,1],["Extraprovincial","Salta","General José de San Martín","Mujer",40,1],["Las Yungas","Jujuy","San Pedro","Mujer",41,3],["Sin dato","Sin dato","Sin dato","Mujer",41,1],["Las Yungas","Jujuy","San Pedro","Mujer",42,5],["Los Valles","Jujuy","El Carmen","Mujer",41,1],["Los Valles","Jujuy","El Carmen","Mujer",42,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",41,1],["Los Valles","Jujuy","El Carmen","Varón",42,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",43,7],["Las Yungas","Jujuy","Ledesma","Varón",42,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",42,2],["Las Yungas","Jujuy","Ledesma","Mujer",42,1],["Las Yungas","Jujuy","Ledesma","Mujer",43,3],["Sin dato","Sin dato","Sin dato","Mujer",44,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",44,5],["La Quebrada","Jujuy","Tumbaya","Mujer",44,3],["Las Yungas","Jujuy","Ledesma","Mujer",44,2],["Los Valles","Jujuy","Palpalá","Mujer",43,1],["Los Valles","Jujuy","Palpalá","Mujer",44,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",45,1],["Las Yungas","Jujuy","San Pedro","Mujer",44,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",44,1],["Las Yungas","Jujuy","San Pedro","Mujer",45,1],["Sin dato","Sin dato","Sin dato","Varón",45,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",45,2],["Las Yungas","Jujuy","Ledesma","Mujer",45,1],["La Quebrada","Jujuy","Tumbaya","Mujer",46,1],["Los Valles","Jujuy","Palpalá","Varón",46,2],["La Quebrada","Jujuy","Tumbaya","Mujer",45,1],["Extraprovincial","Salta","Capital (Salta)","Varón",45,1],["Los Valles","Jujuy","Palpalá","Mujer",46,1],["Los Valles","Jujuy","El Carmen","Mujer",46,1],["Los Valles","Jujuy","El Carmen","Varón",46,1],["Las Yungas","Jujuy","Ledesma","Mujer",47,1],["La Quebrada","Jujuy","Tumbaya","Mujer",47,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",47,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",47,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",48,3],["Las Yungas","Jujuy","Ledesma","Mujer",48,3],["Las Yungas","Jujuy","Santa Bárbara","Varón",48,1],["Sin dato","Sin dato","Sin dato","Mujer",48,1],["Las Yungas","Jujuy","San Pedro","Mujer",47,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",48,1],["Las Yungas","Jujuy","Ledesma","Mujer",50,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",49,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",50,1],["Los Valles","Jujuy","Palpalá","Mujer",50,1],["Los Valles","Jujuy","El Carmen","Mujer",50,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",52,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",51,3],["Sin dato","Sin dato","Sin dato","Mujer",51,1],["Las Yungas","Jujuy","Ledesma","Mujer",52,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",53,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",54,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",53,1],["Los Valles","Jujuy","El Carmen","Mujer",53,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",56,2],["Extraprovincial","Salta","Capital (Salta)","Varón",59,1],["Las Yungas","Jujuy","Ledesma","Mujer",61,1],["Los Valles","Jujuy","El Carmen","Mujer",64,1],["Las Yungas","Jujuy","San Pedro","Varón",78,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",30,2],["Los Valles","Jujuy","El Carmen","Mujer",44,1],["Las Yungas","Jujuy","San Pedro","Varón",36,1],["Sin dato","Sin dato","Sin dato","Mujer",31,1],["Las Yungas","Jujuy","Ledesma","Varón",30,1],["Los Valles","Jujuy","El Carmen","Mujer",34,1],["Las Yungas","Jujuy","San Pedro","Mujer",39,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",37,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",31,2],["Los Valles","Jujuy","Palpalá","Mujer",39,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",46,1],["Los Valles","Jujuy","Palpalá","Varón",27,1],["La Puna","Jujuy","Cochinoca","Mujer",35,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",35,1],["La Quebrada","Jujuy","Tilcara","Varón",43,1],["La Puna","Jujuy","Yavi","Varón",28,1]],"locs":[["Dr. Manuel Belgrano","Alto Comedero (San Salvador de Jujuy)",23],["Ledesma","Calilegua",31],["Humahuaca","Humahuaca",16],["Dr. Manuel Belgrano","San Salvador de Jujuy",392],["San Pedro","San Pedro de Jujuy",94],["El Carmen","Perico",65],["Ledesma","Libertador General San Martín",118],["Palpalá","Palpalá",77],["Tumbaya","Sin precisar",26],["Dr. Manuel Belgrano","León",1],["Ledesma","Caimancito",18],["Dr. Manuel Belgrano","Lozano",4],["Cochinoca","Abra Pampa",12],["San Pedro","Rodeíto",2],["Ledesma","Chalicán",1],["Ledesma","Fraile Pintado",16],["El Carmen","El Carmen",15],["El Carmen","Monterrico",17],["Santa Bárbara","Santa Clara",2],["Yavi","La Quiaca",15],["El Carmen","Pampa Blanca",4],["Dr. Manuel Belgrano","Reyes",1],["Susques","Susques",3],["Ledesma","Sin precisar",15],["San Pedro","La Esperanza",4],["Tilcara","Tilcara",6],["Santa Bárbara","Palma Sola",2],["El Carmen","Las Pampitas",1],["Santa Bárbara","El Talar",3],["Humahuaca","Uquía",2],["El Carmen","Los Manantiales",1],["Ledesma","Yuto",8],["San Pedro","Sin precisar",2],["Tilcara","Maimará",1],["Cochinoca","Tusaquillas",1],["San Pedro","La Mendieta",3],["Dr. Manuel Belgrano","Yala",3],["Santa Bárbara","El Piquete",2],["Santa Catalina","Timón Cruz",1],["Tumbaya","Volcán",1],["Valle Grande","Valle Grande",1],["El Carmen","Aguas Calientes",2],["San Pedro","Arrayanal",1],["San Pedro","Barro Negro",1],["San Antonio","El Ceibal",1],["El Carmen","Sin precisar",1],["Santa Bárbara","Sin precisar",1]],"meta":{"archivo":"AspirantesFinales26.xlsx","filas":1085,"vacias":0,"registros":1085,"edadInvalida":11}},"2027":{"anio":2027,"rows":[["La Quebrada","Jujuy","Tilcara","Mujer",25,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",23,7],["La Quebrada","Jujuy","Tilcara","Varón",19,1],["La Quebrada","Jujuy","Tilcara","Varón",21,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",49,2],["Las Yungas","Jujuy","Ledesma","Varón",25,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",null,4],["Las Yungas","Jujuy","Ledesma","Varón",35,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",26,5],["Extraprovincial","Salta","General José de San Martín","Varón",18,1],["Los Valles","Jujuy","Palpalá","Mujer",18,7],["Las Yungas","Jujuy","Ledesma","Varón",19,6],["Las Yungas","Jujuy","Ledesma","Mujer",34,8],["Las Yungas","Jujuy","San Pedro","Mujer",35,4],["Las Yungas","Jujuy","San Pedro","Mujer",30,1],["Las Yungas","Jujuy","Ledesma","Mujer",23,8],["Las Yungas","Jujuy","Ledesma","Varón",38,1],["Extraprovincial","Salta","Capital (Salta)","Varón",51,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",25,5],["Sin dato","Sin dato","Sin dato","Mujer",28,1],["Las Yungas","Jujuy","San Pedro","Mujer",34,2],["Extraprovincial","Salta","Capital (Salta)","Varón",25,1],["Las Yungas","Jujuy","San Pedro","Varón",24,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",18,37],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",17,6],["Las Yungas","Jujuy","Ledesma","Mujer",18,17],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",29,4],["Sin dato","Sin dato","Sin dato","Mujer",20,1],["La Puna","Jujuy","Yavi","Mujer",20,2],["Los Valles","Jujuy","El Carmen","Mujer",23,2],["Los Valles","Jujuy","Palpalá","Varón",22,2],["Los Valles","Jujuy","El Carmen","Mujer",36,1],["Extraprovincial","Córdoba","Córdoba","Mujer",18,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",18,2],["Las Yungas","Jujuy","San Pedro","Varón",26,2],["Las Yungas","Jujuy","Ledesma","Mujer",17,8],["Las Yungas","Jujuy","Ledesma","Mujer",19,12],["Las Yungas","Jujuy","Ledesma","Mujer",26,5],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",19,29],["Las Yungas","Jujuy","San Pedro","Varón",27,1],["Las Yungas","Jujuy","San Pedro","Mujer",24,11],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",35,4],["Las Yungas","Jujuy","Ledesma","Varón",26,3],["Los Valles","Jujuy","El Carmen","Mujer",24,4],["Las Yungas","Jujuy","Ledesma","Varón",36,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",18,6],["Los Valles","Jujuy","El Carmen","Mujer",30,2],["Las Yungas","Jujuy","San Pedro","Mujer",20,4],["La Puna","Jujuy","Yavi","Varón",20,2],["Los Valles","Jujuy","El Carmen","Mujer",40,2],["Extraprovincial","Salta","Orán","Mujer",26,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",19,11],["Las Yungas","Jujuy","Ledesma","Mujer",25,8],["Las Yungas","Jujuy","San Pedro","Mujer",37,4],["Las Yungas","Jujuy","San Pedro","Varón",21,4],["Las Yungas","Jujuy","Ledesma","Mujer",28,4],["Las Yungas","Jujuy","Ledesma","Mujer",31,4],["Las Yungas","Jujuy","Ledesma","Mujer",29,4],["Las Yungas","Jujuy","Ledesma","Mujer",33,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",29,6],["La Puna","Jujuy","Cochinoca","Mujer",24,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",28,4],["Los Valles","Jujuy","Palpalá","Varón",51,1],["Las Yungas","Jujuy","San Pedro","Mujer",18,14],["La Puna","Jujuy","Yavi","Mujer",21,1],["Los Valles","Jujuy","El Carmen","Mujer",21,6],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",41,2],["Los Valles","Jujuy","El Carmen","Mujer",62,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",20,13],["Sin dato","Sin dato","Sin dato","Sin dato",null,32],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",48,2],["La Quebrada","Jujuy","Tilcara","Varón",20,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",31,9],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",22,6],["Las Yungas","Jujuy","Ledesma","Mujer",39,3],["Los Valles","Jujuy","El Carmen","Mujer",18,15],["Las Yungas","Jujuy","Ledesma","Varón",24,3],["La Puna","Jujuy","Yavi","Varón",33,1],["Las Yungas","Jujuy","Ledesma","Mujer",21,6],["Sin dato","Sin dato","Sin dato","Mujer",21,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",32,1],["Extraprovincial","Salta","General José de San Martín","Varón",53,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",34,6],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",27,10],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",31,2],["Los Valles","Jujuy","El Carmen","Mujer",42,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",37,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",21,10],["La Quebrada","Jujuy","Tilcara","Mujer",23,1],["Los Valles","Jujuy","El Carmen","Mujer",39,1],["La Puna","Jujuy","Cochinoca","Mujer",25,1],["La Puna","Jujuy","Cochinoca","Mujer",null,1],["La Quebrada","Jujuy","Tilcara","Varón",22,1],["La Puna","Jujuy","Cochinoca","Mujer",17,3],["Los Valles","Jujuy","Palpalá","Mujer",44,2],["Las Yungas","Jujuy","Ledesma","Mujer",45,1],["Las Yungas","Jujuy","San Pedro","Varón",36,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",37,3],["Los Valles","Jujuy","El Carmen","Mujer",19,7],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",22,8],["Los Valles","Jujuy","El Carmen","Mujer",22,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",40,3],["La Puna","Jujuy","Yavi","Mujer",25,2],["Las Yungas","Jujuy","Ledesma","Mujer",30,1],["Las Yungas","Jujuy","Ledesma","Varón",27,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",19,3],["La Puna","Jujuy","Cochinoca","Varón",null,1],["Sin dato","Sin dato","Sin dato","Varón",17,1],["Las Yungas","Jujuy","Ledesma","Mujer",32,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",26,4],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",47,2],["Las Yungas","Jujuy","San Pedro","Otro / prefiere no responder",36,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",45,2],["Los Valles","Jujuy","El Carmen","Varón",19,2],["Las Yungas","Jujuy","San Pedro","Mujer",28,6],["Los Valles","Jujuy","El Carmen","Varón",30,2],["Extraprovincial","Salta","Orán","Mujer",19,4],["Los Valles","Jujuy","Palpalá","Mujer",25,2],["Los Valles","Jujuy","Palpalá","Mujer",17,6],["Sin dato","Sin dato","Sin dato","Varón",24,1],["Las Yungas","Jujuy","San Pedro","Mujer",32,5],["La Puna","Jujuy","Cochinoca","Mujer",19,1],["Extraprovincial","Salta","General José de San Martín","Mujer",25,1],["Los Valles","Jujuy","Palpalá","Varón",35,1],["Las Yungas","Jujuy","Ledesma","Varón",22,3],["Los Valles","Jujuy","El Carmen","Varón",18,5],["Las Yungas","Jujuy","San Pedro","Mujer",26,3],["Extraprovincial","Salta","Orán","Mujer",18,3],["La Puna","Jujuy","Cochinoca","Mujer",18,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",44,3],["Extraprovincial","Salta","General Güemes","Mujer",27,1],["Las Yungas","Jujuy","Ledesma","Mujer",22,6],["Los Valles","Jujuy","El Carmen","Mujer",17,8],["Las Yungas","Jujuy","Ledesma","Varón",50,1],["Las Yungas","Jujuy","Ledesma","Varón",40,1],["Sin dato","Sin dato","Sin dato","Varón",19,1],["Las Yungas","Jujuy","Ledesma","Varón",23,2],["La Puna","Jujuy","Yavi","Varón",27,1],["Los Valles","Jujuy","El Carmen","Mujer",34,3],["Los Valles","Jujuy","El Carmen","Varón",32,1],["Las Yungas","Jujuy","San Pedro","Mujer",33,1],["Los Valles","Jujuy","Palpalá","Mujer",20,2],["Los Valles","Jujuy","El Carmen","Varón",60,1],["Los Valles","Jujuy","El Carmen","Varón",17,3],["Las Yungas","Jujuy","Ledesma","Varón",21,4],["Las Yungas","Jujuy","Ledesma","Varón",30,2],["Las Yungas","Jujuy","Ledesma","Mujer",44,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",28,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",38,2],["Las Yungas","Jujuy","San Pedro","Mujer",19,3],["La Quebrada","Jujuy","Humahuaca","Mujer",32,1],["Los Valles","Jujuy","El Carmen","Mujer",54,1],["Los Valles","Jujuy","Palpalá","Varón",24,1],["La Quebrada","Jujuy","Tumbaya","Mujer",17,2],["Las Yungas","Jujuy","Ledesma","Varón",20,3],["Los Valles","Jujuy","Palpalá","Mujer",21,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",27,2],["Extraprovincial","Salta","Capital (Salta)","Mujer",21,3],["Las Yungas","Jujuy","San Pedro","Varón",18,8],["Las Yungas","Jujuy","San Pedro","Mujer",43,1],["Los Valles","Jujuy","El Carmen","Varón",20,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",24,6],["Las Yungas","Jujuy","Ledesma","Mujer",20,9],["Las Yungas","Jujuy","Ledesma","Varón",33,1],["Las Yungas","Jujuy","San Pedro","Varón",17,2],["Extraprovincial","Salta","Orán","Varón",22,1],["La Quebrada","Jujuy","Humahuaca","Otro / prefiere no responder",24,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",34,2],["Los Valles","Jujuy","El Carmen","Mujer",26,6],["La Quebrada","Jujuy","Tilcara","Mujer",24,1],["La Quebrada","Jujuy","Tilcara","Mujer",32,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",24,3],["Las Yungas","Jujuy","San Pedro","Varón",34,1],["La Quebrada","Jujuy","Humahuaca","Varón",52,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",38,1],["La Quebrada","Jujuy","Humahuaca","Mujer",22,1],["Las Yungas","Jujuy","San Pedro","Mujer",29,3],["Extraprovincial","Salta","Capital (Salta)","Mujer",20,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",21,4],["Extraprovincial","Salta","Capital (Salta)","Mujer",23,1],["Los Valles","Jujuy","Palpalá","Mujer",35,1],["Los Valles","Jujuy","El Carmen","Mujer",28,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",42,2],["Los Valles","Jujuy","Palpalá","Mujer",31,1],["Las Yungas","Jujuy","Ledesma","Mujer",42,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",52,1],["La Quebrada","Jujuy","Humahuaca","Mujer",20,2],["Los Valles","Jujuy","Palpalá","Varón",33,2],["Las Yungas","Jujuy","San Pedro","Varón",38,2],["La Quebrada","Jujuy","Tilcara","Mujer",18,1],["La Quebrada","Jujuy","Humahuaca","Mujer",46,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",41,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",45,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",25,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",57,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",23,3],["Las Yungas","Jujuy","San Pedro","Varón",29,1],["La Quebrada","Jujuy","Humahuaca","Mujer",18,4],["Los Valles","Jujuy","El Carmen","Mujer",31,5],["Las Yungas","Jujuy","Ledesma","Mujer",37,1],["Las Yungas","Jujuy","Ledesma","Varón",18,4],["La Quebrada","Jujuy","Humahuaca","Mujer",23,1],["Los Valles","Jujuy","Palpalá","Mujer",23,1],["Los Valles","Jujuy","Palpalá","Mujer",19,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",30,4],["Las Yungas","Jujuy","Ledesma","Mujer",49,2],["Las Yungas","Jujuy","Ledesma","Mujer",24,4],["La Quebrada","Jujuy","Humahuaca","Mujer",25,1],["Extraprovincial","Salta","General José de San Martín","Mujer",17,1],["Los Valles","Jujuy","San Antonio","Mujer",19,1],["Las Yungas","Jujuy","San Pedro","Mujer",42,2],["Las Yungas","Jujuy","San Pedro","Varón",43,1],["Los Valles","Jujuy","El Carmen","Mujer",45,2],["Las Yungas","Jujuy","Ledesma","Varón",47,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",33,4],["Las Yungas","Jujuy","Ledesma","Mujer",52,1],["La Quebrada","Jujuy","Tilcara","Mujer",33,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",17,4],["La Quebrada","Jujuy","Tilcara","Mujer",19,1],["Las Yungas","Jujuy","Ledesma","Varón",41,3],["La Puna","Jujuy","Yavi","Mujer",23,1],["Extraprovincial","Salta","Orán","Varón",18,3],["La Puna","Jujuy","Yavi","Mujer",19,2],["Las Yungas","Jujuy","Santa Bárbara","Mujer",28,1],["Las Yungas","Jujuy","Ledesma","Varón",34,1],["La Quebrada","Jujuy","Humahuaca","Mujer",24,1],["La Puna","Jujuy","Cochinoca","Mujer",36,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",36,3],["Extraprovincial","Salta","Anta","Mujer",19,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",36,1],["La Puna","Jujuy","Cochinoca","Mujer",21,1],["Las Yungas","Jujuy","San Pedro","Mujer",17,3],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",32,4],["La Quebrada","Jujuy","Humahuaca","Varón",20,2],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",20,2],["Los Valles","Jujuy","Palpalá","Varón",19,3],["La Puna","Jujuy","Yavi","Varón",35,1],["Los Valles","Jujuy","El Carmen","Mujer",27,1],["Las Yungas","Jujuy","San Pedro","Mujer",27,3],["Los Valles","Jujuy","Palpalá","Varón",30,1],["Los Valles","Jujuy","Palpalá","Varón",20,1],["Las Yungas","Jujuy","Santa Bárbara","Mujer",20,1],["La Puna","Jujuy","Cochinoca","Varón",18,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",39,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",33,2],["Los Valles","Jujuy","El Carmen","Varón",33,1],["La Puna","Jujuy","Yavi","Mujer",22,2],["Las Yungas","Jujuy","San Pedro","Mujer",23,1],["Extraprovincial","La Rioja","La Rioja","Varón",20,1],["Los Valles","Jujuy","Palpalá","Mujer",33,1],["Las Yungas","Jujuy","Ledesma","Mujer",40,1],["Las Yungas","Jujuy","San Pedro","Varón",33,1],["Las Yungas","Jujuy","Ledesma","Varón",32,3],["La Quebrada","Jujuy","Humahuaca","Varón",18,2],["La Puna","Jujuy","Yavi","Mujer",30,1],["La Puna","Jujuy","Yavi","Mujer",39,1],["Los Valles","Jujuy","El Carmen","Varón",23,2],["Extraprovincial","Salta","Capital (Salta)","Mujer",17,3],["Las Yungas","Jujuy","San Pedro","Varón",19,2],["Los Valles","Jujuy","Palpalá","Varón",38,1],["Los Valles","Jujuy","Palpalá","Varón",41,1],["Los Valles","Jujuy","San Antonio","Mujer",25,1],["Las Yungas","Jujuy","Ledesma","Mujer",51,1],["La Puna","Jujuy","Cochinoca","Mujer",38,1],["Las Yungas","Jujuy","San Pedro","Varón",31,1],["Los Valles","Jujuy","Palpalá","Varón",18,2],["La Puna","Jujuy","Yavi","Mujer",17,2],["La Quebrada","Jujuy","Humahuaca","Varón",25,1],["La Quebrada","Jujuy","Tilcara","Mujer",null,1],["La Puna","Jujuy","Susques","Mujer",37,1],["Los Valles","Jujuy","San Antonio","Mujer",null,1],["La Puna","Jujuy","Yavi","Varón",21,1],["Extraprovincial","Salta","General José de San Martín","Mujer",18,1],["La Quebrada","Jujuy","Humahuaca","Varón",30,1],["Los Valles","Jujuy","Palpalá","Varón",43,1],["La Puna","Jujuy","Yavi","Varón",18,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",42,1],["Las Yungas","Jujuy","Ledesma","Mujer",46,1],["Extraprovincial","Salta","Orán","Mujer",25,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Otro / prefiere no responder",19,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",32,1],["Extraprovincial","Salta","Orán","Mujer",22,2],["Los Valles","Jujuy","Palpalá","Mujer",24,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",50,1],["Las Yungas","Jujuy","Santa Bárbara","Mujer",44,1],["La Quebrada","Jujuy","Humahuaca","Mujer",27,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",39,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",54,1],["Sin dato","Sin dato","Sin dato","Mujer",32,1],["La Quebrada","Jujuy","Tilcara","Mujer",17,1],["Las Yungas","Jujuy","San Pedro","Mujer",21,1],["Los Valles","Jujuy","Palpalá","Varón",23,1],["Extraprovincial","Salta","Orán","Mujer",27,1],["Extraprovincial","Salta","Capital (Salta)","Varón",27,1],["La Puna","Jujuy","Yavi","Varón",17,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",60,1],["Las Yungas","Jujuy","San Pedro","Varón",22,1],["Las Yungas","Jujuy","Ledesma","Varón",55,1],["Las Yungas","Jujuy","San Pedro","Mujer",48,1],["La Quebrada","Jujuy","Humahuaca","Mujer",21,2],["La Quebrada","Jujuy","Humahuaca","Varón",34,1],["Los Valles","Jujuy","Palpalá","Mujer",34,1],["Los Valles","Jujuy","El Carmen","Varón",21,2],["Los Valles","Jujuy","Palpalá","Mujer",50,1],["Los Valles","Jujuy","El Carmen","Mujer",44,1],["Los Valles","Jujuy","Palpalá","Varón",21,1],["La Quebrada","Jujuy","Humahuaca","Varón",32,1],["Las Yungas","Jujuy","San Pedro","Mujer",57,1],["Extraprovincial","Salta","General José de San Martín","Mujer",33,1],["La Puna","Jujuy","Yavi","Varón",19,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",44,1],["Las Yungas","Jujuy","Ledesma","Mujer",27,1],["Extraprovincial","Salta","Orán","Mujer",17,1],["Las Yungas","Jujuy","Ledesma","Mujer",50,2],["Las Yungas","Jujuy","San Pedro","Mujer",36,1],["Los Valles","Jujuy","El Carmen","Mujer",29,1],["Extraprovincial","Salta","General Güemes","Mujer",17,1],["Los Valles","Jujuy","El Carmen","Mujer",65,1],["Las Yungas","Jujuy","Ledesma","Varón",null,1],["Extraprovincial","Salta","General José de San Martín","Varón",22,1],["Extraprovincial","Entre Ríos","Diamante","Mujer",25,1],["La Quebrada","Jujuy","Tilcara","Mujer",42,1],["Las Yungas","Jujuy","Ledesma","Varón",52,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Varón",46,1],["Las Yungas","Jujuy","Ledesma","Mujer",36,3],["Extraprovincial","Salta","Capital (Salta)","Varón",19,1],["Los Valles","Jujuy","El Carmen","Mujer",35,1],["Extraprovincial","Salta","Orán","Mujer",29,1],["Extraprovincial","Salta","Metán","Mujer",35,1],["Los Valles","Jujuy","Palpalá","Varón",null,1],["Extraprovincial","Exterior","Exterior (Perú)","Mujer",18,1],["Las Yungas","Jujuy","Ledesma","Varón",17,1],["Las Yungas","Jujuy","Ledesma","Varón",28,1],["Extraprovincial","Salta","Capital (Salta)","Mujer",26,1],["Extraprovincial","Salta","General Güemes","Mujer",18,1],["Las Yungas","Jujuy","Ledesma","Mujer",43,1],["La Quebrada","Jujuy","Humahuaca","Varón",19,1],["La Puna","Jujuy","Yavi","Varón",22,1],["Los Valles","Jujuy","Dr. Manuel Belgrano","Mujer",43,1],["Las Yungas","Jujuy","San Pedro","Varón",52,1],["Los Valles","Jujuy","Palpalá","Mujer",26,1],["Los Valles","Jujuy","El Carmen","Mujer",20,1],["La Puna","Jujuy","Cochinoca","Mujer",20,1],["Los Valles","Jujuy","Palpalá","Varón",34,1],["Los Valles","Jujuy","El Carmen","Mujer",null,1],["La Puna","Jujuy","Yavi","Mujer",31,1],["Las Yungas","Jujuy","Ledesma","Mujer",38,1],["Los Valles","Jujuy","El Carmen","Varón",64,1],["Las Yungas","Jujuy","Ledesma","Varón",43,1],["Los Valles","Jujuy","El Carmen","Mujer",56,1],["La Puna","Jujuy","Yavi","Mujer",18,1]],"locs":[["Tilcara","Maimará",9],["Dr. Manuel Belgrano","San Salvador de Jujuy",241],["Tilcara","Tilcara",6],["Ledesma","Yuto",7],["Ledesma","Calilegua",21],["Palpalá","Palpalá",40],["Ledesma","Libertador General San Martín",111],["Ledesma","Fraile Pintado",27],["San Pedro","La Esperanza",13],["San Pedro","San Pedro de Jujuy",76],["Dr. Manuel Belgrano","Lozano",3],["Yavi","La Quiaca",25],["El Carmen","El Carmen",9],["Palpalá","Sin precisar",12],["El Carmen","Perico",63],["San Pedro","Sin precisar",13],["El Carmen","Puesto Viejo",2],["Yavi","Sin precisar",1],["El Carmen","Pampa Blanca",5],["Ledesma","Caimancito",11],["Cochinoca","Abra Pampa",15],["Dr. Manuel Belgrano","Sin precisar",19],["El Carmen","Las Pampitas",3],["Tilcara","Huacalera",1],["El Carmen","Sin precisar",8],["Dr. Manuel Belgrano","Alto Comedero (San Salvador de Jujuy)",19],["El Carmen","Monterrico",11],["Ledesma","Sin precisar",15],["Humahuaca","Humahuaca",24],["Tumbaya","Tumbaya",1],["Cochinoca","Tusaquillas",1],["El Carmen","Los Lapachos",1],["Dr. Manuel Belgrano","Reyes",3],["Humahuaca","Sin precisar",2],["Ledesma","Chalicán",2],["San Pedro","Rodeíto",3],["San Antonio","Los Alisos",2],["Tumbaya","Purmamarca",1],["Santa Bárbara","Santa Clara",1],["Santa Bárbara","El Talar",2],["San Pedro","La Mendieta",2],["Susques","Susques",1],["San Antonio","El Ceibal",1],["Dr. Manuel Belgrano","Yala",2],["Palpalá","Río Blanco",1]],"meta":{"archivo":"Registro de aspirantes – Ingreso a Medicina 2027.csv","filas":997,"vacias":68,"registros":929,"edadInvalida":11}}}</script>
+<script>
+/* Procesamiento de la planilla de aspirantes.
+   Recibe filas (objetos encabezado -> valor) y devuelve SOLO totales agregados:
+   región, provincia, departamento, género y edad. Nombre, DNI, correo y teléfono nunca se leen. */
+(function (root) {
+  const norm = s => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[.\-_,;/()]/g, " ").replace(/\s+/g, " ").trim();
+  const VACIO = new Set(["", "sin dato", "s d", "sd", "no", "nan", "null", "es casa"]);
+
+  const REGION = {
+    "Cochinoca": "La Puna", "Rinconada": "La Puna", "Santa Catalina": "La Puna", "Susques": "La Puna", "Yavi": "La Puna",
+    "Humahuaca": "La Quebrada", "Tilcara": "La Quebrada", "Tumbaya": "La Quebrada",
+    "Dr. Manuel Belgrano": "Los Valles", "El Carmen": "Los Valles", "Palpalá": "Los Valles", "San Antonio": "Los Valles",
+    "Ledesma": "Las Yungas", "San Pedro": "Las Yungas", "Santa Bárbara": "Las Yungas", "Valle Grande": "Las Yungas"
+  };
+  const JUJUY = [
+    [/el carm|^carmen|perico|monterrico|pampa blanca|puesto viejo|aguas calientes|los lapachos|el pongo|san juancito|los alisos/, "El Carmen"],
+    [/palpal|rio blanco|carahunco|centro forestal/, "Palpalá"],
+    [/san antonio/, "San Antonio"],
+    [/ledesma|libertador|lib gral|calilegua|fraile pintado|yuto|caimancito|chalican|bananal|el talar/, "Ledesma"],
+    [/san pedro|la esperanza|la mendieta|rodeito|arrayanal|el piquete|barro negro/, "San Pedro"],
+    [/santa barbara|santa clara|palma sola|el fuerte|vinalito/, "Santa Bárbara"],
+    [/valle grande|valle colorado|caspala|pampichuela|san francisco/, "Valle Grande"],
+    [/humahuaca|uquia|iturbe|tres cruces/, "Humahuaca"],
+    [/tilcara|maimara|huacalera|juella/, "Tilcara"],
+    [/tumbaya|volcan|purmamarca|barcena/, "Tumbaya"],
+    [/yavi|yavy|quiaca|quiay|pumahuasi|cieneguillas/, "Yavi"],
+    [/cochinoca|abra pampa|abrapampa|puesto del marques|rinconadillas/, "Cochinoca"],
+    [/susques|catua|coranzuli/, "Susques"],
+    [/rinconada|mina pirquitas/, "Rinconada"],
+    [/santa catalina|cienega/, "Santa Catalina"],
+    [/belgr|brlgrano|begrano|bergrano|capital|capiltal|san salvador|alto comedero|ciudad de jujuy|s s de jujuy|\bssj\b|reyes|yala|lozano|leon|guerrero|tilquiza|chijra|cuyaya|gorriti|mariano moreno|los perales/, "Dr. Manuel Belgrano"]
+  ];
+  const SALTA = [
+    [/oran|hipolito yrigoyen|colonia santa rosa|pichanal|urundel|aguas blancas/, "Orán"],
+    [/san martin|tartagal|mosconi|embarcacion|aguaray|salvador mazza|pocitos|padre lozano/, "General José de San Martín"],
+    [/guemes|campo santo|el bordo/, "General Güemes"],
+    [/rosario de lerma|campo quijano/, "Rosario de Lerma"],
+    [/cerrillos|la merced/, "Cerrillos"],
+    [/\banta\b|quebrachal|joaquin v gonzalez|apolinario saravia|las lajitas/, "Anta"],
+    [/metan/, "Metán"],
+    [/rivadavia/, "Rivadavia"],
+    [/chicoana/, "Chicoana"]
+  ];
+  const PROVINCIAS = { "cordoba": "Córdoba", "entre rios": "Entre Ríos", "la rioja": "La Rioja", "tucuman": "Tucumán",
+    "buenos aires": "Buenos Aires", "catamarca": "Catamarca", "rio negro": "Río Negro", "santa fe": "Santa Fe",
+    "mendoza": "Mendoza", "chaco": "Chaco", "formosa": "Formosa", "santiago del estero": "Santiago del Estero" };
+  const REGIONES_VALIDAS = { "los valles": "Los Valles", "las yungas": "Las Yungas", "la quebrada": "La Quebrada",
+    "la puna": "La Puna", "extraprovincial": "Extraprovincial" };
+
+  const match = (t, pats) => { for (const [re, d] of pats) if (re.test(t)) return d; return null; };
+  const titulo = s => String(s).trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+
+  function clasificar(provRaw, depRaw, locRaw, regRaw) {
+    const prov = norm(provRaw), dep0 = norm(depRaw), loc = norm(locRaw);
+    const dep = VACIO.has(dep0) || /\d/.test(dep0) ? "" : dep0;
+    const texto = dep0 + " | " + loc;
+    if (prov.includes("chupaca") || /pilcomayo/.test(loc)) return ["Extraprovincial", "Exterior", "Exterior (Perú)"];
+    for (const k in PROVINCIAS)
+      if (prov.includes(k) || (dep.includes(k) && loc.includes(k)))
+        return ["Extraprovincial", PROVINCIAS[k], dep && !dep.includes(k) ? titulo(depRaw) : PROVINCIAS[k]];
+    const salta = esp => match(dep, esp) || match(loc, esp) || "Capital (Salta)";
+    if (prov.includes("salta")) return ["Extraprovincial", "Salta", salta(SALTA)];
+    let d = null;
+    if (!dep || dep === "jujuy") d = match(loc, JUJUY) || match(dep0, JUJUY);
+    else d = match(dep, JUJUY) || match(loc, JUJUY);
+    if (d) return [REGION[d], "Jujuy", d];
+    if (/salta/.test(texto) || match(loc, SALTA.slice(0, 3))) return ["Extraprovincial", "Salta", salta(SALTA)];
+    const r = REGIONES_VALIDAS[norm(regRaw)];
+    if (r) return [r, r === "Extraprovincial" ? "Otra provincia" : "Jujuy", "Sin dato"];
+    return ["Sin dato", "Sin dato", "Sin dato"];
+  }
+
+  /* Localidades por departamento de Jujuy (solo las que aparecen en las planillas). */
+  const LOCALIDADES = {
+    "Dr. Manuel Belgrano": [[/alto ?com|altocomedero|tupac amaru|\d+ ?hect/, "Alto Comedero (San Salvador de Jujuy)"], [/lozano/, "Lozano"], [/yala/, "Yala"], [/\bleon\b/, "León"],
+      [/reyes/, "Reyes"], [/san salvador|s s de jujuy|ciudad de nivea|los huaicos|san pedrito|mariano moreno|coronel arias|cnel arias|el arenal|campo verde|santa rosa|capital/, "San Salvador de Jujuy"]],
+    "El Carmen": [[/perico/, "Perico"], [/monterrico/, "Monterrico"], [/pampa blanca/, "Pampa Blanca"], [/pampitas/, "Las Pampitas"], [/aguas calientes/, "Aguas Calientes"],
+      [/lapachos/, "Los Lapachos"], [/puesto viejo/, "Puesto Viejo"], [/manantiales/, "Los Manantiales"], [/el carmen/, "El Carmen"]],
+    "Palpalá": [[/rio blanco/, "Río Blanco"], [/palpala/, "Palpalá"]],
+    "San Antonio": [[/ceibal/, "El Ceibal"], [/alisos/, "Los Alisos"], [/san antonio/, "San Antonio"]],
+    "Ledesma": [[/libertador|liertador|libertado|ldor|lib gral/, "Libertador General San Martín"], [/calilegua/, "Calilegua"], [/fraile pintado/, "Fraile Pintado"],
+      [/caimancito/, "Caimancito"], [/yuto/, "Yuto"], [/chalican/, "Chalicán"]],
+    "San Pedro": [[/esperanza|parapeti/, "La Esperanza"], [/mendieta/, "La Mendieta"], [/rodeito/, "Rodeíto"], [/barro negro/, "Barro Negro"], [/arrayanal/, "Arrayanal"], [/san pedro/, "San Pedro de Jujuy"]],
+    "Santa Bárbara": [[/talar/, "El Talar"], [/santa clara/, "Santa Clara"], [/palma sola/, "Palma Sola"], [/piquete/, "El Piquete"], [/vinalito/, "Vinalito"]],
+    "Valle Grande": [[/valle grande/, "Valle Grande"], [/valle colorado/, "Valle Colorado"]],
+    "Humahuaca": [[/uquia/, "Uquía"], [/iturbe/, "Iturbe"], [/humahu/, "Humahuaca"]],
+    "Tilcara": [[/maimara|sumaj pacha/, "Maimará"], [/huacalera/, "Huacalera"], [/tilcara|la banda/, "Tilcara"]],
+    "Tumbaya": [[/purmamarca/, "Purmamarca"], [/volcan/, "Volcán"], [/tumbaya/, "Tumbaya"]],
+    "Yavi": [[/quiaca|quiay/, "La Quiaca"], [/pumahuasi/, "Pumahuasi"], [/yavi/, "Yavi"]],
+    "Cochinoca": [[/abra ?pampa/, "Abra Pampa"], [/tusaquillas/, "Tusaquillas"], [/puesto del marques/, "Puesto del Marqués"]],
+    "Susques": [[/susques/, "Susques"], [/catua/, "Catua"], [/coranzuli/, "Coranzulí"]],
+    "Rinconada": [[/rinconada/, "Rinconada"], [/pirquitas/, "Mina Pirquitas"]],
+    "Santa Catalina": [[/timon cruz/, "Timón Cruz"], [/cienega/, "Ciénega"], [/santa catalina/, "Santa Catalina"]]
+  };
+  function localidad(dep, locRaw) { const l = norm(locRaw); return (l && LOCALIDADES[dep] && match(l, LOCALIDADES[dep])) || "Sin precisar"; }
+
+  function genero(v) {
+    const g = norm(v);
+    if (/^(mujer|f|femenino|fem)$/.test(g)) return "Mujer";
+    if (/^(varon|m|masculino|hombre|masc)$/.test(g)) return "Varón";
+    if (!g || VACIO.has(g)) return "Sin dato";
+    return "Otro / prefiere no responder";
+  }
+
+  function fecha(v) {
+    if (v instanceof Date && !isNaN(v)) return v;
+    const s = String(v ?? "").trim();
+    let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    if (/^\d{4,5}(\.\d+)?$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + parseFloat(s) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+    return null;
+  }
+  /* La carrera exige título secundario: una edad menor a 17 es un error de carga. */
+  const EDAD_MIN = 17;
+  function edad(edadRaw, nacRaw, corte) {
+    const e = parseInt(String(edadRaw ?? "").trim(), 10);
+    if (!isNaN(e) && e >= EDAD_MIN && e <= 80) return e;
+    const f = fecha(nacRaw);
+    if (!f) return null;
+    let a = corte.getFullYear() - f.getFullYear();
+    if (corte.getMonth() < f.getMonth() || (corte.getMonth() === f.getMonth() && corte.getDate() < f.getDate())) a--;
+    return a >= EDAD_MIN && a <= 80 ? a : null;
+  }
+
+  function columna(headers, test) { return headers.find(h => test(norm(h))) ?? null; }
+
+  /* filas: array de objetos; anio: año de ingreso. Devuelve {rows:[[region,prov,dep,gen,edad,n]], meta} */
+  function procesar(filas, anio, archivo) {
+    const headers = Object.keys(filas.reduce((a, f) => Object.assign(a, f), {}));
+    const C = {
+      gen: columna(headers, h => h.includes("genero") || h === "sexo"),
+      nac: columna(headers, h => h.includes("fecha") && h.includes("nac")),
+      edad: columna(headers, h => h === "edad"),
+      loc: columna(headers, h => h.includes("localidad")),
+      dep: columna(headers, h => h.includes("departamento")),
+      prov: columna(headers, h => h === "provincia"),
+      reg: columna(headers, h => h === "region")
+    };
+    const corte = new Date(anio, 1, 1);
+    const tot = new Map(), locs = new Map(); let vacias = 0, n = 0, edadInvalida = 0; const sinClasificar = new Map();
+    for (const f of filas) {
+      if (!Object.values(f).some(v => String(v ?? "").trim() !== "")) { vacias++; continue; }
+      n++;
+      const [reg, prov, dep] = clasificar(f[C.prov], f[C.dep], f[C.loc], f[C.reg]);
+      if (reg === "Sin dato") {
+        const t = [f[C.dep], f[C.loc]].filter(x => String(x ?? "").trim()).join(" / ");
+        if (t) sinClasificar.set(t, (sinClasificar.get(t) || 0) + 1);
+      }
+      if (prov === "Jujuy") { const lk = dep + "\u0000" + localidad(dep, f[C.loc]); locs.set(lk, (locs.get(lk) || 0) + 1); }
+      const e = edad(f[C.edad], f[C.nac], corte);
+      if (e === null && String(f[C.nac] ?? f[C.edad] ?? "").trim() && !/sin dato/i.test(String(f[C.nac]))) edadInvalida++;
+      const k = JSON.stringify([reg, prov, dep, genero(f[C.gen]), e]);
+      tot.set(k, (tot.get(k) || 0) + 1);
+    }
+    const rows = [...tot].map(([k, c]) => [...JSON.parse(k), c]);
+    return { anio, rows, locs: [...locs].map(([k, c]) => [...k.split("\u0000"), c]), meta: { archivo: archivo || "", filas: filas.length, vacias, registros: n, edadInvalida,
+      columnas: C, sinClasificar: [...sinClasificar].sort((a, b) => b[1] - a[1]) } };
+  }
+
+  const api = { EDAD_MIN, procesar, localidad, clasificar, genero, edad, norm, REGION };
+  if (typeof module !== "undefined") module.exports = api; else root.ASP = api;
+})(this);
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n).toLocaleString("es-AR");
+const pct = (a, b, d = 0) => b ? (100 * a / b).toLocaleString("es-AR", {maximumFractionDigits: d, minimumFractionDigits: d}) + " %" : "–";
+const REG = [["Los Valles","valles"],["Las Yungas","yungas"],["La Quebrada","quebrada"],["La Puna","puna"],["Extraprovincial","extra"],["Sin dato","sd"]];
+const COL = Object.fromEntries(REG.map(([n, v]) => [n, `var(--${v})`]));
+const GEN = [["Mujer","var(--mujer)"],["Varón","var(--varon)"],["Otro / prefiere no responder","var(--mut)"],["Sin dato","var(--sd)"]];
+const TRAMOS = [["Menor de 25 años","var(--t1)",e => e < 25],["Entre 25 y 35 años","var(--t2)",e => e >= 25 && e <= 35],["Mayor de 35 años","var(--t3)",e => e > 35]];
+const GEO = {"w":1000,"h":1006.1,"deps":[{"n":"Yavi","d":"M459.8 104.6L478.3 116.6L489.2 112.4L502.2 117.5L531.3 112.6L535.0 104.9L564.7 111.9L661.8 108.2L659.3 129.3L652.9 131.2L650.7 138.1L644.2 177.1L648.6 191.8L636.8 198.2L630.7 224.7L609.3 262.6L608.8 273.7L576.9 275.0L556.9 264.7L543.9 248.2L494.2 242.1L400.7 221.2L405.9 183.1L413.4 165.2L409.5 146.8L412.8 143.3L420.8 150.2L427.6 147.3L442.3 151.4L453.2 144.6L459.8 104.6Z","x":537.6,"y":181.1},{"n":"Santa Catalina","d":"M328.3 2.7L371.2 19.2L382.0 32.4L380.4 49.1L420.7 54.2L458.5 102.8L453.2 144.6L442.3 151.4L427.6 147.3L420.8 150.2L412.8 143.3L409.5 146.8L413.4 165.2L405.9 183.1L400.7 221.2L388.7 177.4L376.7 169.7L291.8 193.5L281.9 178.2L262.5 174.1L260.9 165.4L244.6 188.7L235.7 211.1L211.3 226.9L173.5 212.1L156.4 213.0L147.1 207.1L154.7 162.6L172.0 152.3L187.7 158.0L192.6 148.0L282.6 123.3L287.8 119.9L289.8 109.2L301.9 108.7L300.6 90.2L305.5 86.3L306.4 58.1L310.9 55.2L319.1 25.4L316.8 4.4L324.0 0.0L328.3 2.7Z","x":321.9,"y":126.8},{"n":"San Pedro","d":"M740.6 792.6L761.5 797.5L771.0 806.5L771.3 814.7L786.1 820.6L793.4 822.0L809.2 810.3L818.7 810.7L813.6 822.9L823.0 847.2L823.0 862.8L808.2 901.2L823.3 907.5L848.7 907.2L860.2 902.3L876.1 904.0L887.3 895.5L878.1 907.1L870.5 938.1L878.6 952.7L866.3 993.5L838.9 1006.1L829.1 1002.9L825.9 991.3L796.6 966.9L774.0 954.4L737.7 948.2L755.4 924.6L715.9 918.1L711.3 901.7L701.9 892.4L705.1 878.2L698.1 859.2L698.4 849.1L706.7 852.5L705.1 793.5L722.3 796.3L740.6 792.6Z","x":784.4,"y":894.5},{"n":"Valle Grande","d":"M699.9 504.0L699.2 511.4L710.1 513.7L711.0 522.8L719.4 534.4L734.2 534.8L739.9 528.8L752.0 543.6L753.8 559.0L757.8 560.8L751.9 575.5L753.2 583.7L765.6 592.1L764.0 603.2L774.2 609.1L768.5 640.4L757.2 645.8L755.6 671.8L748.8 684.1L748.7 693.6L716.8 681.8L695.0 646.9L681.3 638.2L679.8 621.7L669.8 606.8L669.8 594.4L677.8 581.4L675.4 568.6L668.3 565.1L664.3 546.7L682.9 526.1L695.1 503.2L699.9 504.0Z","x":718.8,"y":598.9},{"n":"Susques","d":"M202.3 432.9L304.1 432.9L361.5 494.7L361.6 512.5L331.4 572.3L336.6 588.5L324.5 605.5L317.9 608.1L309.6 634.3L303.5 637.3L294.5 632.6L292.4 649.0L286.6 656.4L288.3 666.4L276.1 679.9L273.1 699.7L280.8 726.3L274.6 725.1L272.0 731.2L280.8 749.4L275.9 778.4L277.6 782.5L285.3 782.8L275.2 806.2L277.8 819.4L271.5 833.8L260.8 834.1L258.2 846.7L239.8 853.6L243.0 858.9L238.3 864.1L231.7 858.7L218.6 862.2L213.7 854.9L185.1 849.7L174.5 838.9L158.9 831.9L152.6 820.1L135.7 822.6L122.7 813.5L108.5 779.3L97.3 777.8L88.8 782.7L71.9 749.3L0.0 680.0L72.4 432.9L202.3 432.9Z","x":180.0,"y":618.1},{"n":"Tilcara","d":"M549.1 544.1L580.3 551.1L593.5 563.7L604.7 565.1L612.1 572.1L664.3 546.7L668.3 565.1L676.0 571.7L677.8 581.4L670.4 592.7L669.7 606.2L679.8 621.7L681.3 638.2L695.0 646.9L699.6 659.1L717.0 679.7L694.0 695.3L689.2 712.5L691.1 737.5L655.0 712.5L646.7 714.0L634.2 727.3L627.4 725.4L600.2 711.8L607.8 686.1L598.3 683.7L590.2 689.3L587.1 684.2L563.3 676.2L555.6 663.2L557.8 643.7L539.8 617.9L533.4 587.4L515.3 569.2L497.4 566.6L549.1 544.1Z","x":618.2,"y":632.2},{"n":"Palpalá","d":"M705.1 793.9L706.7 852.5L698.4 849.1L698.1 859.2L705.1 878.2L701.9 892.4L711.3 901.7L715.9 918.1L677.4 907.4L664.3 887.3L656.1 890.2L646.0 886.7L648.2 878.9L638.7 870.0L646.0 865.5L656.0 870.2L651.4 862.4L653.0 837.7L644.1 834.4L654.4 826.8L657.0 817.7L671.0 822.3L679.8 819.2L683.3 803.3L689.2 796.7L705.1 793.9Z","x":681.4,"y":857.7},{"n":"Dr. Manuel Belgrano","d":"M527.5 786.0L544.0 796.0L556.9 793.0L581.3 797.9L577.9 785.0L585.6 780.7L585.8 768.2L597.7 766.4L604.6 759.7L610.0 762.6L611.9 741.7L607.3 737.5L618.9 733.6L622.9 740.2L630.8 739.9L662.3 760.1L663.2 771.0L651.1 778.6L649.9 787.8L664.0 780.4L678.1 779.3L686.8 800.0L679.9 819.2L671.0 822.3L657.1 817.7L654.4 826.8L644.1 834.4L653.0 837.7L651.4 862.4L656.0 870.2L646.0 865.5L638.7 870.0L648.2 878.9L646.0 886.7L609.8 879.0L598.7 887.1L577.1 884.0L563.3 893.5L534.8 893.0L517.5 887.1L495.0 870.0L495.9 864.7L485.9 854.5L489.1 847.7L484.0 839.6L487.3 827.3L476.8 813.5L478.6 802.9L492.4 782.7L498.0 740.0L511.2 728.0L528.5 748.0L527.5 786.0Z","x":576.4,"y":820.1},{"n":"Santa Bárbara","d":"M997.7 658.2L996.7 813.5L1000.0 836.9L990.4 882.1L976.4 905.4L966.8 910.8L959.8 928.1L946.1 939.9L911.5 931.3L906.8 945.7L900.5 952.9L891.9 953.7L886.0 968.3L875.1 967.9L878.6 951.9L870.5 938.1L878.1 907.1L887.3 895.5L876.0 904.0L860.2 902.3L838.8 907.8L823.3 907.5L807.2 900.4L823.0 862.8L823.0 847.2L813.6 822.9L818.8 811.2L815.5 806.6L827.3 794.2L822.8 793.4L824.3 786.0L832.4 785.7L829.1 782.2L833.3 779.0L832.1 764.1L837.7 762.2L833.7 757.6L838.7 744.8L844.1 743.5L844.5 734.5L849.5 734.3L849.7 723.0L856.4 724.0L862.4 713.3L864.0 692.0L882.5 681.7L890.9 682.0L890.1 676.3L898.4 665.1L914.6 657.6L920.8 649.9L917.9 645.1L923.3 633.4L934.4 622.0L933.5 617.2L997.9 617.2L997.7 658.2Z","x":917.9,"y":791.1},{"n":"San Antonio","d":"M530.8 891.7L563.3 893.5L575.7 884.3L598.7 887.1L609.8 879.0L656.1 890.2L664.3 887.3L677.8 904.4L663.4 906.0L634.7 899.9L634.7 917.0L606.0 924.5L602.5 934.4L608.2 940.8L606.0 952.7L583.8 948.4L580.7 952.6L571.1 941.4L564.5 940.4L558.0 944.1L557.3 950.2L546.2 948.8L536.1 938.4L526.7 936.6L519.8 924.0L508.4 922.5L499.7 897.7L503.1 876.8L530.8 891.7Z","x":576.9,"y":911.6},{"n":"Rinconada","d":"M262.3 171.8L269.7 177.5L281.9 178.2L291.9 193.5L376.7 169.7L385.7 173.4L400.7 221.2L452.1 233.7L448.8 268.9L438.9 279.2L433.4 275.6L421.8 298.4L396.3 287.3L383.2 308.1L370.7 315.1L351.5 320.3L336.8 316.5L323.2 330.2L311.8 323.3L294.1 324.8L279.7 350.5L255.2 336.7L247.9 363.6L236.1 362.2L226.3 373.7L210.7 373.6L203.0 380.6L205.1 432.9L72.4 432.9L10.6 367.1L27.9 334.4L65.0 310.5L60.7 270.0L78.4 269.9L92.9 252.7L140.6 233.5L140.0 220.6L145.9 205.0L156.3 213.0L173.5 212.1L211.4 226.9L235.3 211.6L244.6 188.7L260.9 165.4L262.3 171.8Z","x":219.3,"y":298.6},{"n":"El Carmen","d":"M636.9 900.1L755.4 924.6L737.7 948.2L770.3 956.9L760.1 973.5L757.5 987.7L760.7 991.5L756.3 998.7L746.4 1001.5L696.7 988.1L688.3 974.2L659.3 951.8L648.3 954.5L647.8 961.1L609.6 964.9L605.3 951.5L608.2 940.8L602.5 934.4L606.0 924.5L634.6 917.1L636.9 900.1Z","x":689.6,"y":947.4},{"n":"Ledesma","d":"M826.3 593.9L834.5 604.8L875.3 618.4L874.6 624.4L887.3 634.6L892.9 649.2L899.5 651.7L902.8 660.3L909.0 659.8L898.4 665.1L890.1 676.3L890.9 682.0L882.5 681.7L863.6 692.6L862.4 713.3L856.4 724.0L849.7 723.0L849.5 734.3L844.5 734.5L844.1 743.5L838.7 744.8L833.7 757.6L837.7 762.2L832.1 764.1L833.3 779.0L829.1 782.2L832.4 785.7L824.2 786.2L822.8 793.4L827.3 794.1L821.9 803.2L793.4 822.0L773.6 816.4L770.8 806.2L749.0 792.2L722.3 796.3L698.8 793.9L686.8 800.0L678.1 779.3L664.0 780.4L649.9 787.8L651.1 778.6L663.2 771.0L663.3 761.8L627.5 739.2L626.0 724.3L634.1 727.4L646.7 714.0L655.0 712.5L691.1 737.5L689.2 712.5L694.0 695.3L717.8 681.5L747.3 693.7L751.4 689.5L748.8 684.1L755.6 671.8L757.2 645.8L768.5 640.4L773.9 622.5L773.1 606.1L792.1 609.4L800.7 602.1L807.8 603.3L808.1 599.3L826.3 593.9Z","x":778.6,"y":712.2},{"n":"Humahuaca","d":"M632.0 307.5L633.7 313.0L622.7 337.3L624.1 349.7L633.1 358.6L636.9 388.4L641.3 394.2L640.0 406.4L651.4 418.5L657.7 418.2L661.0 432.5L679.0 433.8L700.5 449.1L702.4 475.3L699.3 482.0L708.0 488.5L703.1 501.0L695.1 503.2L668.0 545.1L612.1 572.1L604.7 565.1L593.5 563.7L580.3 551.1L548.2 543.8L490.7 570.0L480.1 579.7L484.0 559.1L479.7 544.8L487.2 530.3L482.2 514.5L487.4 504.5L488.0 483.1L496.5 464.0L493.1 456.2L494.8 437.4L503.0 417.2L522.0 407.4L534.1 383.8L552.1 371.0L556.9 349.8L578.0 349.0L588.6 342.4L610.1 293.3L632.0 307.5Z","x":588.9,"y":462.3},{"n":"Cochinoca","d":"M512.2 244.0L544.3 248.4L556.9 264.7L576.9 275.0L608.8 273.7L608.9 299.1L588.6 342.4L578.0 349.0L556.9 349.8L552.1 371.0L534.1 383.8L522.0 407.4L503.0 417.2L494.8 437.4L493.1 456.2L496.5 464.0L488.0 483.1L487.4 504.5L482.2 514.5L487.2 530.3L479.7 544.8L484.0 559.1L480.1 579.7L474.4 580.8L454.9 565.6L450.5 569.4L448.6 582.0L439.5 594.5L447.2 604.2L442.5 627.9L421.9 659.1L409.6 668.3L409.4 674.2L405.7 671.5L395.5 675.4L400.3 614.2L392.5 613.9L357.0 586.0L335.9 581.2L331.4 572.3L361.6 512.5L359.8 490.1L304.1 432.9L205.1 432.9L203.0 380.6L210.7 373.6L226.3 373.7L236.1 362.2L247.9 363.6L255.2 336.7L279.7 350.5L294.1 324.8L311.8 323.3L323.2 330.2L336.8 316.5L351.5 320.3L370.7 315.1L383.2 308.1L396.3 287.3L421.8 298.4L433.4 275.6L438.9 279.2L448.8 268.9L452.1 233.7L512.2 244.0Z","x":417.4,"y":411.5},{"n":"Tumbaya","d":"M456.8 566.8L476.0 581.0L497.4 566.6L515.3 569.2L533.4 587.5L539.8 617.9L557.8 643.7L555.6 663.2L563.3 676.2L587.1 684.2L590.2 689.3L598.3 683.7L607.8 686.1L599.4 709.9L626.0 724.3L628.1 739.5L622.9 740.2L618.9 733.6L607.3 737.5L611.9 741.7L610.0 762.6L604.6 759.7L597.7 766.4L585.8 768.2L585.6 780.7L577.9 785.0L581.3 797.9L556.9 793.0L544.0 796.0L527.8 786.9L528.5 748.0L511.2 728.0L498.0 740.0L492.4 782.7L476.8 809.0L465.8 808.1L460.0 800.1L439.4 789.6L413.3 791.0L415.1 776.8L398.6 781.3L389.0 739.3L395.5 675.4L405.7 671.5L409.4 674.2L409.6 668.3L421.9 659.1L442.5 627.9L447.2 604.2L440.2 596.8L440.6 589.4L448.6 582.0L450.5 569.4L456.8 566.8Z","x":495.3,"y":697.3}],"locs":[["Cochinoca","Abdón Castro Tolay",366.7,554.6],["Cochinoca","Abralaite",463.4,493.2],["Cochinoca","Abra Pampa",495.1,334.6],["Cochinoca","Agua de Castilla",459.2,510.4],["El Carmen","Aguas Calientes",747.5,996.2],["Humahuaca","Aparzo",661.9,468.5],["San Pedro","Arrayanal",775.0,851.9],["San Pedro","Arroyo Colorado",832.5,908.0],["Ledesma","Bananal",886.2,634.4],["Tumbaya","Bárcena",574.1,782.2],["El Carmen","Barrio El Milagro",683.8,952.9],["El Carmen","Barrio Parque La Ciénaga",626.2,937.6],["Yavi","Barrios",550.1,165.9],["Ledesma","Bermejito",810.8,713.1],["Ledesma","Caimancito",856.0,696.0],["Ledesma","Calilegua",797.8,708.5],["Yavi","Cangrejillos",533.3,228.4],["Palpalá","Carahunco",695.4,897.7],["Cochinoca","Casabindo",385.4,428.4],["Rinconada","Casa Colorada",303.4,193.7],["Santa Catalina","Casira",430.1,69.9],["Valle Grande","Caspalá",692.5,562.2],["Susques","Catua",67.8,742.1],["Palpalá","Centro Forestal",664.7,869.7],["Ledesma","Chalicán",785.7,813.3],["Humahuaca","Cianzo",670.8,494.6],["Santa Catalina","Ciénega de Paicone",260.9,140.7],["Santa Catalina","Cieneguillas",439.6,113.6],["Cochinoca","Cochinoca",430.0,342.7],["Humahuaca","Coctaca",626.8,488.0],["Tilcara","Colonia San José",609.8,572.6],["Tumbaya","Comunidad Coquena",570.4,697.7],["Susques","Coranzuli",276.4,438.0],["Rinconada","Coyaguaima",252.1,351.2],["Santa Catalina","Cusi Cusi",235.0,198.8],["San Pedro","Don Emilio",753.1,901.2],["San Pedro","El Acheral",787.6,931.8],["Humahuaca","El Aguilar",501.0,508.9],["Santa Catalina","El Angosto",334.6,34.1],["El Carmen","El Carmen",637.3,926.6],["San Antonio","El Ceibal",633.9,894.5],["Yavi","El Cóndor",612.3,215.8],["Santa Bárbara","El Fuerte",913.5,881.0],["Tumbaya","El Moreno",451.5,736.6],["Santa Bárbara","El Piquete",827.5,851.8],["San Pedro","El Puesto",791.4,859.2],["San Pedro","El Quemado",779.8,825.8],["Santa Bárbara","El Talar",931.7,630.8],["Susques","El Toro",166.8,462.8],["Ledesma","Fraile Pintado",787.0,768.5],["Dr. Manuel Belgrano","Guerrero",576.2,854.5],["Humahuaca","Hipólito Yrigoyen",607.5,425.6],["Tilcara","Huacalera",608.4,589.1],["Susques","Huáncar",262.5,633.5],["Humahuaca","Humahuaca",609.1,506.3],["Susques","Jama",63.6,518.3],["Tilcara","Juella",592.0,618.8],["Dr. Manuel Belgrano","La Almona",594.1,880.6],["Santa Catalina","La Ciénega",310.3,64.5],["San Pedro","La Esperanza",775.6,868.2],["Rinconada","Lagunillas de Farallón",191.0,242.0],["Yavi","La Intermedia",493.6,227.5],["San Pedro","La Manga",772.6,856.3],["San Pedro","La Mendieta",733.6,900.1],["El Carmen","La Ovejería",688.1,953.9],["Yavi","La Quiaca",527.9,115.0],["Cochinoca","La Redonda",552.1,265.8],["El Carmen","Las Pampitas",704.7,932.2],["Tilcara","Las Peras",608.5,579.4],["San Antonio","La Toma",603.5,908.0],["Dr. Manuel Belgrano","León",581.6,801.1],["Ledesma","Libertad",812.2,704.0],["Ledesma","Libertador General San Martín",790.2,722.6],["Rinconada","Liviara",285.8,262.7],["Yavi","Llulluchayoc",596.1,272.8],["San Pedro","Lobaton",780.3,931.1],["Rinconada","Loma Blanca",238.0,245.6],["San Antonio","Loma Hermosa",627.4,899.2],["San Antonio","Los Alisos",624.6,884.0],["El Carmen","Los Ávalos",642.1,911.6],["El Carmen","Los Lapachos",697.6,957.9],["San Antonio","Los Paños",589.4,888.5],["San Antonio","Loteo Navea",633.2,884.4],["Dr. Manuel Belgrano","Lozano",589.4,816.0],["Tilcara","Maimará",589.2,655.0],["Ledesma","Maíz Negro",796.6,770.9],["El Carmen","Manantiales",730.1,978.0],["Susques","Mina Providencia",182.0,527.4],["Santa Catalina","Misarrumi",276.0,170.2],["El Carmen","Monterrico",668.4,945.7],["San Antonio","Nuestra Señora del Rosario",591.6,901.2],["Rinconada","Nuevo Pirquitas",247.1,322.3],["Dr. Manuel Belgrano","Ocloyas",646.8,768.5],["Susques","Olacapato",161.2,829.0],["Susques","Olaroz Chico",134.3,572.9],["Santa Catalina","Oratorio",352.8,113.1],["Rinconada","Orosmayo",279.7,275.7],["Santa Catalina","Paicone",257.3,155.9],["Humahuaca","Palca de Aparzo",678.9,476.7],["Humahuaca","Varas",685.8,469.3],["Santa Bárbara","Palma Sola",949.5,780.2],["San Pedro","Palos Blancos",740.2,904.7],["Palpalá","Palpalá",652.9,879.8],["El Carmen","Pampa Blanca",699.2,978.6],["Valle Grande","Pampichuela",720.0,630.2],["Susques","Pastos Chicos",253.3,705.4],["Ledesma","Paulina",807.9,733.2],["El Carmen","Perico",684.3,921.8],["San Pedro","Piedritas",761.2,893.6],["Santa Bárbara","Puente Lavayén",818.8,885.4],["Tumbaya","San Miguel de Colorados",495.0,636.0],["Cochinoca","Puesto del Marquéz",494.9,268.6],["Susques","Puesto Sey",236.7,768.9],["El Carmen","Puesto Viejo",733.3,959.4],["Yavi","Pumahuasi",500.7,180.9],["Tumbaya","Purmamarca",559.7,698.4],["Cochinoca","Quebraleña",471.2,534.7],["Cochinoca","Quera",473.3,469.0],["Rinconada","Rinconada",341.5,234.4],["Cochinoca","Rinconadillas",410.2,570.1],["San Pedro","Rodeito",798.1,884.9],["Humahuaca","Rodero",616.0,455.3],["San Pedro","Rosario de Río Grande",745.0,898.0],["San Antonio","San Antonio",614.4,919.8],["San Pedro","San Antonio",785.9,866.2],["Valle Grande","San Francisco",739.1,654.0],["Cochinoca","San Francisco de Alfarcito",404.6,546.8],["El Carmen","San Isidro",741.5,985.8],["El Carmen","San Juancito",724.2,924.6],["San Pedro","San Juan de Dios",817.2,967.6],["Santa Catalina","San Juan de Oros",314.9,158.0],["Susques","San Juan de Quillaques",284.2,515.1],["San Pedro","San Lucas",767.0,883.8],["Tumbaya","Pozo Colorado",455.1,629.6],["San Pedro","San Pedro",765.7,870.6],["Dr. Manuel Belgrano","San Salvador de Jujuy",625.0,854.4],["Valle Grande","Santa Ana",726.2,559.6],["Cochinoca","Santa Ana de la Puna",378.8,478.0],["Santa Catalina","Santa Catalina",379.2,59.1],["Santa Bárbara","Santa Clara",833.4,897.8],["Cochinoca","Santuario de Tres Pozos",408.3,622.4],["Susques","Susques",276.5,575.0],["Cochinoca","Tambillos",408.3,396.6],["Dr. Manuel Belgrano","Tesorero",625.2,770.2],["Tilcara","Tilcara",594.2,638.1],["Humahuaca","Tres Cruces",530.7,403.6],["Tumbaya","Tumbaya",570.0,737.9],["Cochinoca","Tusaquillas",400.2,500.4],["Humahuaca","Uquía",606.4,541.0],["Valle Grande","Valle Colorado",744.4,580.1],["Valle Grande","Valle Grande",740.0,602.2],["Santa Bárbara","Vinalito",914.2,670.4],["Tumbaya","Volcán",570.7,758.8],["Dr. Manuel Belgrano","Yala",591.5,831.1],["Yavi","Yavi",571.6,124.3],["Yavi","Yavi Chico",572.7,113.0],["Santa Catalina","Yoscaba",388.0,137.3],["Ledesma","Yuto",895.2,661.5],["Cochinoca","Sauzalito",406.8,534.8],["El Carmen","Barrio ODIJ",650.3,927.8],["Yavi","Cerro Colorado",543.6,148.8],["Yavi","Chalguamayoc",620.5,183.3],["Yavi","Inticancha",632.3,133.6],["Yavi","Suripugio",617.4,145.4],["Yavi","Corral Blanco",602.0,247.6],["Yavi","Hornaditas de la Cordillera",597.5,254.0],["Cochinoca","Timón Cruz",344.3,146.3],["Rinconada","Santo Domingo",323.4,270.5],["Cochinoca","Rachaite",343.3,379.4],["Humahuaca","Miyuyoc",625.6,379.8]]};
+const FECHAS = {2026: "Planilla final de aspirantes 2026", 2027: "Registro de aspirantes al 22/12/2026"};
+
+const base = JSON.parse($("base").textContent);
+const guardados = new Map(Object.entries(base).map(([y, d]) => [+y, d]));
+const datos = new Map(guardados);
+const S = {anio: Math.max(...datos.keys()), reg: "Todas", dep: null};
+
+const filas = (anio, reg = S.reg) => (datos.get(anio)?.rows || []).filter(r => reg === "Todas" || r[0] === reg);
+const tot = rs => rs.reduce((a, r) => a + r[5], 0);
+const por = (rs, i) => { const m = new Map(); for (const r of rs) m.set(r[i], (m.get(r[i]) || 0) + r[5]); return m; };
+const mediana = rs => { const a = rs.filter(r => r[4] != null).sort((x, y) => x[4] - y[4]); const n = tot(a); let c = 0; for (const r of a) { c += r[5]; if (c >= n / 2) return r[4]; } return null; };
+const depNombre = r => r[1] === "Salta" && !/\(/.test(r[2]) ? r[2] + " (Salta)" : r[2];
+const anios = () => [...datos.keys()].sort((a, b) => a - b);
+const previo = a => anios().filter(x => x < a).pop();
+
+function tip(el, txt) { el.addEventListener("pointermove", e => { const t = $("tip"); t.textContent = txt; t.style.display = "block"; t.style.left = Math.min(e.clientX + 12, innerWidth - 220) + "px"; t.style.top = e.clientY + 14 + "px"; }); el.addEventListener("pointerleave", () => $("tip").style.display = "none"); }
+
+function controles() {
+  $("anio").innerHTML = anios().slice().reverse().map(a => `<option value="${a}"${a === S.anio ? " selected" : ""}>${a}</option>`).join("");
+  const q = $("quitar"); q.hidden = S.reg === "Todas"; q.textContent = `Filtro: ${S.reg}  ✕`; q.setAttribute("aria-label", "Quitar el filtro " + S.reg);
+  $("side").innerHTML = [["Todas", ""], ...REG].map(([n, v]) => `<button type="button" data-r="${esc(n)}" aria-pressed="${S.reg === n}">${v ? `<i style="background:var(--${v})"></i>` : `<i style="border:2px solid var(--ink)"></i>`}${n === "Todas" ? "Toda la provincia" : esc(n)}</button>`).join("");
+}
+
+function render() {
+  const A = S.anio, rs = filas(A), N = tot(rs), all = filas(A, "Todas"), NT = tot(all);
+  const pv = previo(A), rsp = pv ? filas(pv) : [], Np = tot(rsp);
+  const reg = por(all, 0), gen = por(rs, 3);
+  // título con el hallazgo
+  if (S.reg === "Todas") {
+    const top = REG.filter(([n]) => n !== "Sin dato").map(([n]) => [n, reg.get(n) || 0]).sort((a, b) => b[1] - a[1]);
+    const p = (top[0][1] + top[1][1]) / NT;
+    $("titulo").textContent = `${Math.round(p * 10)} de cada 10 aspirantes viven en ${top[0][0]} y ${top[1][0]}`;
+  } else {
+    const d = [...por(rs.filter(r => r[2] !== "Sin dato"), 2)].sort((a, b) => b[1] - a[1])[0];
+    $("titulo").textContent = d ? `${d[0]} reúne ${pct(d[1], N)} de los aspirantes de ${S.reg}` : `Aspirantes de ${S.reg}`;
+  }
+  $("bajada").textContent = `${fmt(NT)} aspirantes habilitados para el examen de ingreso ${A}. ${FECHAS[A] || ("Datos de " + (datos.get(A).meta.archivo || "planilla"))}.`;
+
+  // indicadores
+  const med = mediana(rs), medp = pv ? mediana(rsp) : null;
+  const delta = pv && Np ? (N - Np) / Np : null;
+  const sdForm = gen.get("Sin dato") || 0;
+  const extra = S.reg === "Todas" ? [`${fmt(reg.get("Extraprovincial") || 0)}`, `aspirantes de otras provincias (${pct(reg.get("Extraprovincial") || 0, N, 1)})`]
+    : [`${pct(N, NT, 1)}`, `del total provincial de aspirantes ${A}`];
+  $("kpis").innerHTML = [
+    [fmt(N), S.reg === "Todas" ? `aspirantes ${A}` : `aspirantes de ${esc(S.reg)}`, delta == null ? "" : `<em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${pct(N - Np, Np, 1)} respecto de ${pv}</em>`],
+    [pct(gen.get("Mujer") || 0, N - sdForm), "mujeres", ""],
+    [med == null ? "–" : med + " años", "edad mediana", medp == null ? "" : `<em class="mut">${medp} años en ${pv}</em>`],
+    [extra[0], esc(extra[1]), ""],
+    [fmt(sdForm), "formularios incompletos", ""]
+  ].map(([b, s, e]) => `<div class="kpi"><b>${b}</b><span>${s}</span>${e ? "<br>" + e : ""}</div>`).join("");
+
+  // mapa
+  const dj = por(all.filter(r => r[1] === "Jujuy"), 2);
+  ULT.mapa = [dj, NT]; grafico($("mapa"), () => mapa(dj, NT));
+  const ex = all.filter(r => r[0] === "Extraprovincial"), exP = [...por(ex, 1)].sort((a, b) => b[1] - a[1]);
+  $("extra").innerHTML = `<h3>Extraprovinciales: ${fmt(tot(ex))}</h3><p class="small mut" style="margin:4px 0 0">${exP.map(([p, n]) => `${esc(p)} ${fmt(n)}`).join(" · ") || "Sin aspirantes de otras provincias."}</p>` + (S.reg !== "Todas" && S.reg !== "Extraprovincial" ? "" : "");
+
+  // regiones
+  const mr = Math.max(1, ...reg.values());
+  $("reg").innerHTML = REG.map(([n]) => { const v = reg.get(n) || 0;
+    return `<button type="button" class="row" data-r="${esc(n)}" aria-pressed="${S.reg === n}" style="--c:${COL[n]};${S.reg !== "Todas" && S.reg !== n ? "opacity:.4" : ""}"><span>${esc(n)}</span><div class="t"><div class="f" style="width:${100 * v / mr}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, NT, 1)}</span></span></button>`; }).join("");
+
+  // departamentos
+  const dm = new Map(); for (const r of rs) { if (r[2] === "Sin dato") continue; const k = depNombre(r); dm.set(k, [r[0], (dm.get(k)?.[1] || 0) + r[5]]); }
+  let dl = [...dm].sort((a, b) => b[1][1] - a[1][1]);
+  if (dl.length > 12) { const resto = dl.slice(11).reduce((a, d) => a + d[1][1], 0); dl = dl.slice(0, 11).concat([["Otros (" + (dm.size - 11) + ")", ["Sin dato", resto]]]); }
+  const md = Math.max(1, ...dl.map(d => d[1][1]));
+  $("tdep").textContent = S.reg === "Todas" ? "Departamentos con más aspirantes" : `Departamentos de ${S.reg}`;
+  $("dep").innerHTML = dl.map(([d, [r, v]]) => `<div class="row" style="--c:${COL[r]}"><span>${esc(d)}</span><div class="t"><div class="f" style="width:${100 * v / md}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, N, 1)}</span></span></div>`).join("") || `<p class="mut">Sin departamentos para mostrar.</p>`;
+
+  // género
+  const gl = GEN.map(([n, c]) => [n, c, gen.get(n) || 0]).filter(g => g[2]);
+  $("gstack").innerHTML = gl.map(([n, c, v]) => `<div style="--c:${c};flex:${v}" data-tip="${esc(n)}: ${fmt(v)} (${pct(v, N, 1)})"></div>`).join("");
+  $("gstack").querySelectorAll("div").forEach(d => tip(d, d.dataset.tip));
+  $("gleg").innerHTML = gl.map(([n, c, v]) => `<div style="--c:${c}"><i></i>${esc(n)} <b>${fmt(v)}</b><span class="mut">${pct(v, N, 1)}</span></div>`).join("");
+
+  // edad
+  $("corte").textContent = `Edad al 1 de febrero de ${A}, calculada con la fecha de nacimiento. Sin dato: ${fmt(tot(rs.filter(r => r[4] == null)))}.`;
+  const tr = TRAMOS.map(([n, c, f]) => [n, c, tot(rs.filter(r => r[4] != null && f(r[4])))]);
+  const mt = Math.max(1, ...tr.map(t => t[2]));
+  $("tramos").innerHTML = tr.map(([n, c, v]) => `<div class="row" style="--c:${c}"><span>${n}</span><div class="t"><div class="f" style="width:${100 * v / mt}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, N, 1)}</span></span></div>`).join("");
+  const h = []; for (let e = 17; e <= 45; e++) h.push([e, tot(rs.filter(r => r[4] != null && (e === 45 ? r[4] >= 45 : e === 17 ? r[4] <= 17 : r[4] === e)))]);
+  const mh = Math.max(1, ...h.map(x => x[1]));
+  $("hist").innerHTML = h.map(([e, v]) => `<div style="--c:${e < 25 ? "var(--t1)" : e <= 35 ? "var(--t2)" : "var(--t3)"};height:${100 * v / mh}%" data-tip="${e === 45 ? "45 años o más" : e === 17 ? "17 años o menos" : e + " años"}: ${v}"></div>`).join("");
+  $("hist").querySelectorAll("div").forEach(d => tip(d, d.dataset.tip));
+
+  historial();
+  curvas();
+  metodo();
+}
+
+const NS = "http://www.w3.org/2000/svg";
+const dibujos = new Map();
+const vigilar = new ResizeObserver(es => { for (const e of es) dibujos.get(e.target)?.(); });
+function grafico(svg, fn) { if (!dibujos.has(svg)) vigilar.observe(svg); dibujos.set(svg, fn); fn(); }
+const colAnio = (y, A) => y === A ? "var(--acc)" : y === previo(A) ? "var(--ink)" : "var(--sd)";
+
+/* gráfico de líneas genérico: cats (etiquetas X), series [{n, c, v:[...], w}] */
+function lineas(svg, cats, series, fmtY, finales) {
+  const W = svg.clientWidth || 600, H = +svg.getAttribute("height"), L = 40, R = finales ? 70 : 14, T = 10, B = 28;
+  const max = Math.max(1, ...series.flatMap(s => s.v)) * 1.08, x = i => L + (W - L - R) * i / Math.max(1, cats.length - 1), y = v => T + (H - T - B) * (1 - v / max);
+  const ticks = [0, .25, .5, .75, 1].map(f => max / 1.08 * f);
+  let h = ticks.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmtY(t)}</text>`).join("");
+  const paso = Math.ceil(cats.length / Math.max(2, Math.floor((W - L - R) / 46)));
+  h += cats.map((c, i) => (i % paso === 0 && cats.length - 1 - i >= paso * .6) || i === cats.length - 1 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(c)}</text>` : "").join("");
+  h += series.map(s => `<polyline fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round" points="${s.v.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>`).join("");
+  if (finales) { const ys = series.map(s => ({s, y: y(s.v[s.v.length - 1])})).sort((a, b) => a.y - b.y); for (let i = 1; i < ys.length; i++) ys[i].y = Math.max(ys[i].y, ys[i - 1].y + 15);
+    h += ys.map(({s, y: yy}) => `<text class="lab" x="${W - R + 8}" y="${yy + 4}">${esc(s.n)}</text>`).join(""); }
+  h += `<line id="${svg.id}-cx" stroke="var(--mut)" stroke-dasharray="3 3" y1="${T}" y2="${H - B}" visibility="hidden"/><rect x="${L}" y="${T}" width="${Math.max(0, W - L - R)}" height="${H - T - B}" fill="transparent"/>`;
+  svg.innerHTML = h;
+  const cx = svg.lastElementChild.previousElementSibling, hit = svg.lastElementChild, t = $("tip");
+  hit.onpointermove = e => { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(cats.length - 1, Math.round((e.clientX - r.left - L) / ((W - L - R) / Math.max(1, cats.length - 1)))));
+    cx.setAttribute("x1", x(i)); cx.setAttribute("x2", x(i)); cx.setAttribute("visibility", "visible");
+    t.textContent = cats[i] + " · " + series.map(s => `${s.n}: ${fmtY(s.v[i], 1)}`).join(" · "); t.style.display = "block";
+    t.style.left = Math.min(e.clientX + 12, innerWidth - 260) + "px"; t.style.top = e.clientY + 14 + "px"; };
+  hit.onpointerleave = () => { cx.setAttribute("visibility", "hidden"); t.style.display = "none"; };
+}
+
+function curvas() {
+  const A = S.anio, ys = anios(), pv = previo(A);
+  // 1. curva de edades (% de cada año)
+  const cats = []; for (let e = ASP.EDAD_MIN; e <= 50; e++) cats.push(String(e));
+  const serie = y => { const rs = filas(y).filter(r => r[4] != null), n = tot(rs) || 1;
+    return cats.map(c => 100 * tot(rs.filter(r => r[4] === +c)) / n); };
+  const muestra = ys.filter(y => y <= A).slice(-3);
+  const ser = muestra.map(y => ({n: String(y), c: colAnio(y, A), v: serie(y), w: y === A ? 3 : 2}));
+  $("lcurva").innerHTML = ser.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join("");
+  const p19 = y => { const rs = filas(y).filter(r => r[4] != null); return pct(tot(rs.filter(r => r[4] <= 19)), tot(rs), 1); };
+  $("scurva").textContent = `% de aspirantes por edad. Con 19 años o menos: ${pv ? p19(pv) + " en " + pv + " y " : ""}${p19(A)} en ${A}.`;
+  const fpct = (v, d = 0) => v.toLocaleString("es-AR", {maximumFractionDigits: d}) + " %";
+  ULT.curva = [cats, ser, fpct]; grafico($("curva"), () => lineas($("curva"), cats, ser, fpct));
+
+  // 2. pendientes por departamento
+  const box = $("pend");
+  if (!pv) { $("spend").textContent = "Se muestra cuando hay un año anterior cargado."; box.innerHTML = ""; dibujos.delete(box); }
+  else {
+    const dmap = y => { const m = new Map(); for (const r of filas(y)) if (r[2] !== "Sin dato") m.set(depNombre(r), {n: (m.get(depNombre(r))?.n || 0) + r[5], r: r[0]}); return m; };
+    const a = dmap(pv), b = dmap(A), ks = [...new Set([...a.keys(), ...b.keys()])];
+    const it = ks.map(k => ({k, a: a.get(k)?.n || 0, b: b.get(k)?.n || 0})).sort((p, q) => Math.max(q.a, q.b) - Math.max(p.a, p.b)).slice(0, 12);
+    const sube = it.filter(d => d.b > d.a).length, baja = it.filter(d => d.b < d.a).length;
+    $("tpend").textContent = `Cambio por departamento, ${pv} a ${A}`;
+    $("spend").textContent = `Los ${it.length} departamentos con más aspirantes: ${sube} aumentan y ${baja} disminuyen.`;
+    ULT.pend = [it, pv, A]; grafico(box, () => pendiente(box, it, pv, A));
+  }
+
+  // 3. evolución por región (con 3 años o más)
+  $("evobox").hidden = ys.length < 3;
+  if (ys.length >= 3) {
+    const regs = S.reg === "Todas" ? REG.map(r => r[0]) : [S.reg];
+    const se = regs.map(n => ({n, c: COL[n], v: ys.map(y => tot(filas(y, "Todas").filter(r => r[0] === n)))}));
+    grafico($("evo"), () => lineas($("evo"), ys.map(String), se, v => fmt(Math.round(v)), true));
+  }
+}
+
+/* colores resueltos (para que el mapa salga igual en pantalla y en el PDF) */
+function rgb(css) { const i = document.createElement("i"); i.style.color = css; document.body.appendChild(i); const m = getComputedStyle(i).color.match(/[\d.]+/g).map(Number); i.remove(); return m.slice(0, 3); }
+const mezcla = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(",")})`;
+const ETQ = {"Dr. Manuel Belgrano": [0, -10], "Palpalá": [12, 6], "San Antonio": [-18, 18], "El Carmen": [12, 22]};
+for (const d of GEO.deps) { const v = d.d.match(/-?[\d.]+/g).map(Number), xs = v.filter((_, i) => !(i % 2)), ys = v.filter((_, i) => i % 2); d.bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+function vista() {
+  if (!S.dep) return [0, 0, GEO.w, GEO.h];
+  const [x0, y0, x1, y1] = GEO.deps.find(d => d.n === S.dep).bb, ar = GEO.w / GEO.h;
+  let w = (x1 - x0) * 1.25, h = (y1 - y0) * 1.25; if (w / h > ar) h = w / ar; else w = h * ar;
+  return [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
+}
+const ULT = {};
+function mapa(dj, NT, svg = $("mapa")) {
+  const px = svg.clientWidth || 500, vb = vista(), u = vb[2] / px * (+svg.dataset.k || 1), panel = rgb("var(--panel)"), gris = rgb("var(--soft)"), ink = rgb("var(--ink)");
+  svg.setAttribute("viewBox", vb.join(" "));
+  const mx = Math.max(1, ...dj.values()), halo = `rgb(${panel.join(",")})`, tinta = `rgb(${ink.join(",")})`;
+  const activo = d => S.dep ? S.dep === d.n : (S.reg === "Todas" || S.reg === ASP.REGION[d.n]);
+  let h = GEO.deps.map(d => { const n = dj.get(d.n) || 0, r = ASP.REGION[d.n];
+    const f = S.dep && activo(d) ? mezcla(rgb(COL[r]), panel, .2) : activo(d) ? mezcla(rgb(COL[r]), panel, .22 + .78 * Math.sqrt(n / mx)) : mezcla(gris, panel, 1);
+    return `<path d="${d.d}" fill="${f}" stroke="${halo}" stroke-width="1.6" tabindex="0" data-d="${esc(d.n)}" aria-label="${esc(d.n)}, ${esc(r)}: ${n} aspirantes. Ver localidades"></path>`; }).join("");
+  const chico = px < 340;
+  if (S.dep) h += burbujas(u, halo, tinta);
+  else h += GEO.deps.map(d => { const n = dj.get(d.n) || 0, z = !!S.dep, peq = !z && ETQ[d.n] !== undefined;
+    const [dx, dy] = (z ? [0, 0] : (ETQ[d.n] || [0, 0])).map(v => v * u * .5), x = d.x + dx, y = d.y + dy, on = activo(d);
+    return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${(z ? 26 : 17) * u}" font-weight="700" fill="${tinta}" stroke="${halo}" stroke-width="${3.5 * u}" opacity="${on ? 1 : .55}">${fmt(n)}</text>`
+      + (peq || chico ? "" : `<text x="${x}" y="${y + (z ? 20 : 15) * u}" text-anchor="middle" font-size="${(z ? 15 : 12.5) * u}" fill="${tinta}" stroke="${halo}" stroke-width="${3 * u}" opacity="${on ? 1 : .55}">${esc(d.n)}</text>`); }).join("");
+  svg.innerHTML = h;
+  svg.querySelectorAll("circle[data-t]").forEach(c => tip(c, c.dataset.t));
+  svg.querySelectorAll("path").forEach(p => { const d = p.dataset.d, r = ASP.REGION[d], n = dj.get(d) || 0;
+    tip(p, `${d} (${r}): ${fmt(n)} aspirantes · ${pct(n, NT, 1)}. Tocá para ver sus localidades`);
+    const elegir = () => { $("tip").style.display = "none"; if (S.dep === d) { S.dep = null; S.reg = "Todas"; } else { S.dep = d; S.reg = r; } controles(); render(); };
+    p.addEventListener("click", elegir); p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(); } }); });
+  if (svg.id === "mapa") localidades();
+}
+const ALIAS = {"los manantiales": "manantiales", "puesto del marques": "puesto del marquez", "san pedro de jujuy": "san pedro", "mina pirquitas": "nuevo pirquitas"};
+const clave = n => { const k = ASP.norm(n); return ALIAS[k] || k; };
+function burbujas(u, halo, tinta) {
+  const A = S.anio, cnt = new Map((datos.get(A)?.locs || []).filter(l => l[0] === S.dep && l[1] !== "Sin precisar").map(l => [clave(l[1]), [l[1], l[2]]]));
+  const pts = GEO.locs.filter(l => l[0] === S.dep), mx = Math.max(1, ...[...cnt.values()].map(v => v[1])), col = COL[ASP.REGION[S.dep]];
+  let h = pts.filter(l => !cnt.has(clave(l[1]))).map(l => `<circle cx="${l[2]}" cy="${l[3]}" r="${3 * u}" fill="${halo}" stroke="var(--mut)" stroke-width="${1.2 * u}" data-t="${esc(l[1])}: sin aspirantes ${A}"/>`).join("");
+  const con = pts.filter(l => cnt.has(clave(l[1]))).map(l => ({l, v: cnt.get(clave(l[1]))[1], r: (5 + 20 * Math.sqrt(cnt.get(clave(l[1]))[1] / mx)) * u})).sort((a, b) => b.v - a.v);
+  h += con.map(({l, v, r}) => `<circle cx="${l[2]}" cy="${l[3]}" r="${r}" fill="${col}" fill-opacity=".9" stroke="${halo}" stroke-width="${1.5 * u}" data-t="${esc(l[1])}: ${fmt(v)} aspirantes ${A}"/>`).join("");
+  const et = con.map(o => ({o, y: o.l[3]})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < et.length; i++) et[i].y = Math.max(et[i].y, et[i - 1].y + 16 * u);
+  h += et.map(({o, y}) => `<text x="${o.l[2] + o.r + 4 * u}" y="${y + 4 * u}" font-size="${13 * u}" fill="${tinta}" stroke="${halo}" stroke-width="${3 * u}"><tspan font-weight="700">${fmt(o.v)}</tspan> ${esc(o.l[1])}</text>`).join("");
+  return h;
+}
+
+function localidades() {
+  const box = $("locs"); box.hidden = !S.dep; if (!S.dep) { box.innerHTML = ""; return; }
+  const A = S.anio, pv = previo(A), de = y => (datos.get(y)?.locs || []).filter(l => l[0] === S.dep);
+  const cur = de(A), old = new Map((pv ? de(pv) : []).map(l => [l[1], l[2]]));
+  const ls = cur.sort((a, b) => (a[1] === "Sin precisar") - (b[1] === "Sin precisar") || b[2] - a[2]), T = ls.reduce((a, l) => a + l[2], 0), m = Math.max(1, ...ls.map(l => l[2]));
+  const c = COL[ASP.REGION[S.dep]];
+  box.innerHTML = `<div class="lochead"><h3>${esc(S.dep)}: ${fmt(T)} aspirantes ${A} por localidad</h3><button type="button" class="btn sec" id="volver">← Volver a toda la provincia</button></div>`
+    + (ls.length ? `<div class="rows">${ls.map(([, n, v]) => `<div class="row" style="--c:${n === "Sin precisar" ? "var(--sd)" : c}"><span>${esc(n)}</span><div class="t"><div class="f" style="width:${100 * v / m}%"></div></div><span class="v">${fmt(v)}${pv ? `<span>${pv}: ${fmt(old.get(n) || 0)}</span>` : ""}</span></div>`).join("")}</div>`
+      : `<p class="mut">No hay aspirantes ${A} de este departamento.</p>`)
+    + `<p class="small mut" style="margin:8px 0 0">En el mapa, cada círculo es una localidad en su ubicación real; el tamaño indica la cantidad de aspirantes. Los puntos vacíos son localidades sin aspirantes. "Sin precisar": el formulario tiene una dirección o solo el nombre del departamento.${ls.some(([, n]) => n.startsWith("Alto Comedero")) ? " Alto Comedero no tiene ubicación propia en la capa del INDEC porque forma parte de San Salvador de Jujuy: figura solo en la lista." : ""}</p>`;
+  $("volver").onclick = () => { S.dep = null; S.reg = "Todas"; controles(); render(); $("mapa").scrollIntoView({block: "nearest"}); };
+}
+new MutationObserver(() => render()).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());
+
+function pendiente(box, it, pv, A, k = 1) {
+  const W = box.clientWidth || 500, H = +box.getAttribute("height"), xa = 46 * k, xb = Math.max(140 * k, W * .42), T = 24 * k, B = 8, g = 16 * k;
+  const lg = v => Math.log10(v + 1), mx = Math.max(1, ...it.flatMap(d => [lg(d.a), lg(d.b)])), mn = Math.min(...it.flatMap(d => [lg(d.a), lg(d.b)])), y = v => T + (H - T - B) * (1 - (lg(v) - mn) / Math.max(.01, mx - mn));
+  const lado = q => { const l = it.map(d => ({d, y: y(d[q])})).sort((p, r) => p.y - r.y); for (let i = 1; i < l.length; i++) l[i].y = Math.max(l[i].y, l[i - 1].y + g); for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, (i === l.length - 1 ? H - B : l[i + 1].y - g)); return new Map(l.map(o => [o.d, o.y])); };
+  const la = lado("a"), lb = lado("b"), color = d => d.b > d.a ? "var(--varon)" : d.b < d.a ? "var(--acc)" : "var(--sd)";
+  box.innerHTML = `<text x="${xa}" y="${12 * k}" text-anchor="middle" class="lab">${pv}</text><text x="${xb}" y="${12 * k}" text-anchor="middle" class="lab">${A}</text>`
+    + it.map(d => `<line x1="${xa}" y1="${y(d.a)}" x2="${xb}" y2="${y(d.b)}" stroke="${color(d)}" stroke-width="${2.5 * k}" stroke-linecap="round"><title>${esc(d.k)}: ${d.a} → ${d.b}</title></line><circle cx="${xa}" cy="${y(d.a)}" r="${3.5 * k}" fill="${color(d)}"/><circle cx="${xb}" cy="${y(d.b)}" r="${3.5 * k}" fill="${color(d)}"/>`
+      + `<text x="${xa - 8 * k}" y="${la.get(d) + 4 * k}" text-anchor="end">${d.a}</text><text x="${xb + 8 * k}" y="${lb.get(d) + 4 * k}"><tspan class="lab">${d.b}</tspan> ${esc(d.k)} <tspan fill="${color(d)}">${d.b - d.a > 0 ? "+" : ""}${d.b - d.a}</tspan></text>`).join("");
+}
+
+function historial() {
+  const ys = anios(), A = S.anio;
+  $("thist").textContent = ys.length > 1 ? `Comparación entre años de ingreso: ${ys.join(", ")}` : "Comparación entre años de ingreso";
+  $("shist").textContent = S.reg === "Todas" ? "Toda la provincia." : `Solo ${S.reg}.`;
+  const regs = S.reg === "Todas" ? REG.map(r => r[0]) : [S.reg];
+  const mx = Math.max(1, ...ys.flatMap(y => regs.map(n => tot(filas(y, "Todas").filter(r => r[0] === n)))));
+  $("cmpreg").innerHTML = regs.map(n => `<div class="grp"><h3>${esc(n)}</h3>${ys.map(y => { const v = tot(filas(y, "Todas").filter(r => r[0] === n));
+    return `<div class="yr" style="--c:${COL[n]}"><span>${y}</span><div class="t"><div class="f${y !== A ? " prev" : ""}" style="width:${100 * v / mx}%"></div></div><span class="v">${fmt(v)}</span></div>`; }).join("")}</div>`).join("");
+  const ind = [
+    ["Aspirantes", y => fmt(tot(filas(y)))],
+    ["Mujeres", y => { const r = filas(y), g = por(r, 3); return pct(g.get("Mujer") || 0, tot(r) - (g.get("Sin dato") || 0), 1); }],
+    ["Edad mediana", y => (mediana(filas(y)) ?? "–") + " años"],
+    ["Menores de 25 años", y => { const r = filas(y); return pct(tot(r.filter(x => x[4] != null && x[4] < 25)), tot(r), 1); }],
+    ["Extraprovinciales", y => { const r = filas(y); return pct(tot(r.filter(x => x[0] === "Extraprovincial")), tot(r), 1); }],
+    ["Sin dato de procedencia", y => fmt(tot(filas(y).filter(x => x[0] === "Sin dato")))]
+  ];
+  $("cmpind").innerHTML = `<thead><tr><th>Indicador</th>${ys.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>${ind.map(([n, f]) => `<tr><td>${n}</td>${ys.map(y => `<td>${f(y)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  const pv = previo(A), dmap = y => { const m = new Map(); for (const r of filas(y)) if (r[2] !== "Sin dato") m.set(depNombre(r), (m.get(depNombre(r)) || 0) + r[5]); return m; };
+  const cur = dmap(A), old = pv ? dmap(pv) : new Map();
+  const top = [...cur].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if ($("cmpdep")) $("cmpdep").innerHTML = `<thead><tr><th>Departamento</th>${pv ? `<th>${pv}</th>` : ""}<th>${A}</th>${pv ? "<th>Diferencia</th>" : ""}</tr></thead><tbody>${top.map(([d, v]) => { const o = old.get(d) || 0, df = v - o;
+    return `<tr><td>${esc(d)}</td>${pv ? `<td>${fmt(o)}</td>` : ""}<td>${fmt(v)}</td>${pv ? `<td class="${df > 0 ? "pos" : df < 0 ? "neg" : ""}">${df > 0 ? "+" : ""}${fmt(df)}</td>` : ""}</tr>`; }).join("")}</tbody>`;
+}
+
+function metodo() {
+  const A = S.anio, m = datos.get(A).meta || {};
+  const li = [
+    `Fuente ${A}: ${esc((m.archivo || "planilla de aspirantes").replace(/\.(csv|xlsx?|txt)$/i, ""))} (${fmt(m.registros || 0)} aspirantes).`,
+    `Regiones: Puna (Cochinoca, Rinconada, Santa Catalina, Susques, Yavi); Quebrada (Humahuaca, Tilcara, Tumbaya); Valles (Dr. Manuel Belgrano, El Carmen, Palpalá, San Antonio); Yungas (Ledesma, San Pedro, Santa Bárbara, Valle Grande).`,
+    `Edad al 1 de febrero del año de ingreso. Menores de 17 años: error de carga, se cuentan como sin dato.`,
+    `Departamentos y localidades unificados según su nombre oficial. "Sin precisar": el formulario no indica la localidad.`,
+    `Sin dato: formulario incompleto.`,
+    ...(datos.has(2026) && guardados.get(2026) === datos.get(2026) ? [`2026: 25 de los 27 aspirantes de Tumbaya tienen localidad "JUJUY", sin precisión; probable error de carga.`] : [])
+  ];
+  $("metodo").innerHTML = li.map(l => `<li>${l}</li>`).join("");
+}
+
+// eventos
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-r]"); if (!b) return;
+  S.dep = null; S.reg = S.reg === b.dataset.r ? "Todas" : b.dataset.r; controles(); render();
+});
+$("anio").addEventListener("change", e => { S.anio = +e.target.value; render(); });
+$("verayuda").addEventListener("change", e => document.body.classList.toggle("conayuda", e.target.checked));
+
+// carga perezosa de librerías
+const libs = {};
+const cargar = src => libs[src] ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("No se pudo cargar " + src)); document.head.appendChild(s); });
+const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
+
+// PDF
+let downloads = null;
+function aviso(t) { let a = $("avisopdf"); if (!a) { a = document.createElement("p"); a.id = "avisopdf"; a.className = "aviso wrap"; a.setAttribute("role", "status"); document.querySelector(".ctrl .wrap").after(a); } a.textContent = t; }
+/* PDF en formato presentación 16:9: una idea por diapositiva */
+function diapositivas() {
+  const H = id => $(id)?.outerHTML || "", txt = id => $(id)?.textContent || "";
+  const svgFijo = id => { const sv = $(id); if (!sv || !sv.innerHTML) return ""; const c = sv.cloneNode(true);
+    if (!c.getAttribute("viewBox")) c.setAttribute("viewBox", `0 0 ${sv.clientWidth} ${sv.getAttribute("height")}`);
+    c.removeAttribute("height"); c.removeAttribute("id"); c.setAttribute("class", "dsvg"); return c.outerHTML; };
+  const A = S.anio, filtro = S.reg !== "Todas" ? ` · ${S.reg}` : "", pv = previo(A);
+  const d = [
+    {t: txt("titulo"), s: txt("bajada"), c: `<div class="dk">${$("kpis").innerHTML}</div>`, portada: true},
+    {t: S.dep ? `${S.dep}: aspirantes por localidad` : "¿De dónde vienen?", s: "Aspirantes por departamento de residencia" + filtro,
+      c: `<div class="dmap"><svg data-r="mapa" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${S.dep ? $("locs").querySelector(".rows")?.outerHTML || "" : H("reg")}</div></div>`},
+    {t: txt("tdep"), s: `Ingreso ${A}${filtro}`, c: H("dep")},
+    {t: "Género", s: `Ingreso ${A}${filtro}`, c: H("gstack") + H("gleg")},
+    {t: "Edad", s: txt("corte"), c: H("tramos") + H("hist") + document.querySelector(".hx").outerHTML}
+  ];
+  if (pv) d.push(
+    {t: "Aspirantes por región y año", s: anios().join(" · "), c: `<div class="dgr">${$("cmpreg").innerHTML}</div>`},
+    {t: "Indicadores por año", s: filtro ? S.reg : "Toda la provincia", c: H("cmpind")},
+    {t: "Aspirantes por edad", s: txt("scurva"), c: H("lcurva") + `<svg data-r="curva" class="ch" height="440"></svg>`},
+    {t: txt("tpend"), s: txt("spend"), c: `<svg data-r="pend" class="ch" height="500"></svg>`});
+  d.push({t: "Fuente y criterios", s: "", c: H("metodo")});
+  return d;
+}
+$("pdf").addEventListener("click", async () => {
+  const btn = $("pdf");
+  if (window.claude?.use && !downloads) { aviso("La descarga del PDF está disponible para las personas invitadas al tablero. Si la necesitás, solicitala a la Lic. Fabiola Paz, Área SIU Guaraní."); return; }
+  btn.disabled = true; btn.textContent = "Generando PDF…";
+  const root = document.documentElement, tema = root.dataset.theme, deck = document.createElement("div");
+  try {
+    await cargar(CDN + "html2canvas/1.4.1/html2canvas.min.js"); await cargar(CDN + "jspdf/2.5.1/jspdf.umd.min.js");
+    root.dataset.theme = "light"; render(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const sl = diapositivas();
+    deck.id = "deck"; document.body.appendChild(deck);
+    deck.innerHTML = sl.map(x => `<div class="slide${x.portada ? " port" : ""}"><div class="sh"><span>UNJu · Escuela Superior de Salud · Carrera de Medicina</span><span>Ingreso ${S.anio}</span></div><h2>${esc(x.t)}</h2>${x.s ? `<p class="ss">${esc(x.s)}</p>` : ""}<div class="sc">${x.c}</div>${x.portada ? `<p class="sa">Diseño, desarrollo y análisis de datos: Lic. Fabiola Paz · Área SIU Guaraní, Medicina · UNJu</p>` : ""}</div>`).join("");
+    deck.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    for (const sv of deck.querySelectorAll("svg[data-r]")) {
+      const r = sv.dataset.r;
+      if (r === "mapa") mapa(...ULT.mapa, sv);
+      else if (r === "curva") lineas(sv, ...ULT.curva);
+      else if (r === "pend") pendiente(sv, ...ULT.pend, 1.45);
+      for (const el of sv.querySelectorAll("*")) { const cs = getComputedStyle(el);
+        for (const pr of ["fill", "stroke", "stroke-width", "font-size", "font-family", "font-weight", "opacity", "paint-order", "visibility"]) el.setAttribute(pr, cs.getPropertyValue(pr)); }
+    }
+    const doc = new jspdf.jsPDF({orientation: "landscape", unit: "pt", format: [960, 540]});
+    const pags = deck.querySelectorAll(".slide");
+    for (let i = 0; i < pags.length; i++) {
+      const c = await html2canvas(pags[i], {scale: 2, backgroundColor: "#ffffff", logging: false, width: 1280, height: 720});
+      if (i) doc.addPage([960, 540], "landscape");
+      doc.addImage(c.toDataURL("image/jpeg", .92), "JPEG", 0, 0, 960, 540);
+      doc.setFontSize(9); doc.setTextColor(120);
+      doc.text("Lic. Fabiola Paz · Área SIU Guaraní, Medicina · UNJu", 42, 525); doc.text(`${i + 1} / ${pags.length}`, 918, 525, {align: "right"});
+    }
+    const nombre = `Aspirantes_Medicina_${S.anio}${S.reg !== "Todas" ? "_" + S.reg.replace(/\s+/g, "_") : ""}.pdf`;
+    if (downloads) await downloads.save({filename: nombre, data: doc.output("blob")}).catch(e => { if (e?.code !== "declined") throw e; });
+    else doc.save(nombre);
+  } catch (e) { aviso("No se pudo generar el PDF: " + (e.message || e.code || e)); console.error(e); }
+  finally { deck.remove(); if (tema) root.dataset.theme = tema; else delete root.dataset.theme; render(); btn.disabled = false; btn.textContent = "Descargar PDF"; }
+});
+
+
+controles(); render();
+
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
