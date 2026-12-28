@@ -35,7 +35,7 @@ header{padding:clamp(22px,3vw,40px) 0 18px}
 .inst{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
 .inst b{color:var(--ink);font-weight:600}
 .autora{margin:6px 0 0;font-size:14px;color:var(--mut)}
-#titulo{font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:14px 0 10px;max-width:24ch;letter-spacing:-.01em}
+#titulo{font-size:clamp(20px,2.7vw,34px);line-height:1.15;margin:12px 0 8px;letter-spacing:-.01em}
 #bajada{max-width:70ch;margin:0;color:var(--mut)}
 .ctrl{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
 .ctrl .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -243,7 +243,7 @@ svg.ch .grid{stroke:var(--line);stroke-width:1}
 .aviso{background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
 footer{padding:0 0 30px;font-size:13px;color:var(--mut)}
 </style>
-<footer class="wrap">Tablero de control diseñado y desarrollado por Lic. Fabiola Paz, Área SIU Guaraní, Carrera de Medicina · Escuela Superior de Salud, Universidad Nacional de Jujuy.</footer>
+
 
 <style>
 #deck{position:fixed;left:-20000px;top:0;width:1280px;color-scheme:light}
@@ -709,11 +709,8 @@ function metodo() {
   const A = S.anio, m = datos.get(A).meta || {};
   const li = [
     `Fuente ${A}: ${esc((m.archivo || "planilla de aspirantes").replace(/\.(csv|xlsx?|txt)$/i, ""))} (${fmt(m.registros || 0)} aspirantes).`,
-    `Regiones: Puna (Cochinoca, Rinconada, Santa Catalina, Susques, Yavi); Quebrada (Humahuaca, Tilcara, Tumbaya); Valles (Dr. Manuel Belgrano, El Carmen, Palpalá, San Antonio); Yungas (Ledesma, San Pedro, Santa Bárbara, Valle Grande).`,
-    `Edad al 1 de febrero del año de ingreso. Menores de 17 años: error de carga, se cuentan como sin dato.`,
-    `Departamentos y localidades unificados según su nombre oficial. "Sin precisar": el formulario no indica la localidad.`,
-    `Sin dato: formulario incompleto.`,
-    ...(datos.has(2026) && guardados.get(2026) === datos.get(2026) ? [`2026: 25 de los 27 aspirantes de Tumbaya tienen localidad "JUJUY", sin precisión; probable error de carga.`] : [])
+    `Datos tomados de los formularios de SIU Guaraní (UNJu) y de un formulario complementario en la plataforma UNJu Virtual (www.virtualunju.com.ar).`,
+    `Sin dato: el aspirante no completó los campos requeridos en ninguno de los dos formularios.`
   ];
   $("metodo").innerHTML = li.map(l => `<li>${l}</li>`).join("");
 }
