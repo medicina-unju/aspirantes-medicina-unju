@@ -114,6 +114,7 @@ button.row:hover .t{background:color-mix(in srgb,var(--soft) 70%,var(--line))}
     <p class="mut small" style="margin:4px 0 0">Por departamento de residencia. Tocá un departamento para ver sus localidades.</p>
     <div class="mapbox">
       <div class="side" id="side" role="group" aria-label="Filtrar por región"></div>
+      <div id="exdet" hidden></div>
       <svg id="mapa" viewBox="0 0 1000 1006.1" role="group" aria-label="Mapa de la provincia de Jujuy por departamento"></svg>
     </div>
     <div id="locs" hidden></div>
@@ -260,6 +261,7 @@ footer{padding:0 0 30px;font-size:13px;color:var(--mut)}
 .slide .dk{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
 .slide .kpi{background:#f1f2f4;padding:20px}.slide .kpi b{font-size:44px}.slide .kpi span,.slide .kpi em{font-size:17px}
 .slide .dmap{display:grid;grid-template-columns:520px 1fr;gap:56px;height:100%;align-items:start}
+#exdet{min-height:200px;padding:6px 0}#exdet .exh,.slide .exh{font-size:15px;margin:14px 0 8px}#exdet .exh:first-child{margin-top:0}.slide .dext{columns:2;column-gap:56px}.slide .dext .rows{break-inside:avoid}.slide .exh{font-size:18px;color:#555;break-after:avoid}
 .slide .dsub{font-size:18px;margin:0 0 8px;color:#555}.slide .dlist .rows+.dsub{margin-top:22px}.slide .dreg1{max-width:820px}
 .slide .dmap .dm{width:490px;height:490px;overflow:visible}
 .slide svg text{paint-order:stroke;stroke-linejoin:round;font-family:Geist,system-ui,Arial,sans-serif}
@@ -514,7 +516,10 @@ function render() {
   // mapa
   const dj = por(all.filter(r => r[1] === "Jujuy"), 2);
   ULT.mapa = [dj, NT]; grafico($("mapa"), () => mapa(dj, NT));
-  const ex = all.filter(r => r[0] === "Extraprovincial"), exP = [...por(ex.map(r => r[1] === "Exterior" ? [r[0], r[2].replace(/^Exterior \((.*)\)$/, "$1"), ...r.slice(2)] : r), 1)].sort((a, b) => b[1] - a[1]);
+  const ex = all.filter(r => r[0] === "Extraprovincial");
+  $("mapa").hidden = S.reg === "Extraprovincial"; $("exdet").hidden = S.reg !== "Extraprovincial";
+  if (S.reg === "Extraprovincial") $("exdet").innerHTML = detalleExtra(ex);
+  const exP = [...por(ex.map(r => r[1] === "Exterior" ? [r[0], r[2].replace(/^Exterior \((.*)\)$/, "$1"), ...r.slice(2)] : r), 1)].sort((a, b) => b[1] - a[1]);
   $("extra").innerHTML = `<h3>Extraprovinciales: ${fmt(tot(ex))}</h3><p class="small mut" style="margin:4px 0 0">${exP.map(([p, n]) => `${esc(p)} ${fmt(n)}`).join(" · ") || "Sin aspirantes de otras provincias."}</p>` + (S.reg !== "Todas" && S.reg !== "Extraprovincial" ? "" : "");
 
   // regiones
@@ -738,6 +743,16 @@ const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
 let downloads = null;
 function aviso(t) { let a = $("avisopdf"); if (!a) { a = document.createElement("p"); a.id = "avisopdf"; a.className = "aviso wrap"; a.setAttribute("role", "status"); document.querySelector(".ctrl .wrap").after(a); } a.textContent = t; }
 /* PDF en formato presentación 16:9: una idea por diapositiva */
+function detalleExtra(ex) {
+  const N = tot(ex), pais = r => r[1] === "Exterior" ? r[2].replace(/^Exterior \((.*)\)$/, "$1") : r[1];
+  const g = new Map(); for (const r of ex) { const k = pais(r); if (!g.has(k)) g.set(k, new Map()); const m = g.get(k), d = r[1] === "Exterior" ? "" : r[2].replace(/\s*\([^)]*\)$/, ""); m.set(d, (m.get(d) || 0) + r[5]); }
+  const gs = [...g].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1]), [...m.values()].reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
+  if (!gs.length) return `<p class="mut">Sin aspirantes de otras provincias.</p>`;
+  const mx = gs[0][2], c = COL.Extraprovincial;
+  const fila = (n, v, m, cls = "") => `<div class="row ${cls}" style="--c:${c}"><span>${esc(n)}</span><div class="t"><div class="f" style="width:${100 * v / m}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, N, 1)}</span></span></div>`;
+  return `<h3 class="exh">Provincia o país de residencia</h3><div class="rows">${gs.map(([k, , v]) => fila(k, v, mx)).join("")}</div>` +
+    gs.filter(([, ds]) => ds.length > 1).map(([k, ds, v]) => `<h3 class="exh">${esc(k)}: departamentos</h3><div class="rows">${ds.map(([d, n]) => fila(d || "Sin precisar", n, ds[0][1])).join("")}</div>`).join("");
+}
 function porRegion(A) {
   const rs = filas(A, "Todas"), NT = tot(rs), locs = datos.get(A)?.locs || [];
   const fila = (n, v, mx, c, base) => `<div class="row" style="--c:${c}"><span>${esc(n)}</span><div class="t"><div class="f" style="width:${100 * v / mx}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, base, 1)}</span></span></div>`;
@@ -754,7 +769,7 @@ function porRegion(A) {
     }
     const izq = `<h3 class="dsub">${ext ? "Provincia o país de residencia" : "Departamentos"}</h3><div class="rows">${deps.slice(0, ext ? 8 : 6).map(([d, v]) => fila(d, v, md, c, N)).join("")}</div>`;
     return {t: `${n}: ${fmt(N)} aspirantes`, s: `${pct(N, NT, 1)} del total de aspirantes · Ingreso ${A}`,
-      c: ext ? `<div class="dreg1">${izq}</div>` : `<div class="dmap"><svg data-r="mapa" data-reg="${esc(n)}" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${izq}${der}</div></div>`};
+      c: ext ? `<div class="dext">${detalleExtra(rr)}</div>` : `<div class="dmap"><svg data-r="mapa" data-reg="${esc(n)}" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${izq}${der}</div></div>`};
   }).filter(Boolean);
 }
 function diapositivas() {
@@ -766,7 +781,7 @@ function diapositivas() {
   const d = [
     {t: txt("titulo"), s: txt("bajada"), c: `<div class="dk">${$("kpis").innerHTML}</div>`, portada: true},
     {t: S.dep ? `${S.dep}: aspirantes por localidad` : "¿De dónde vienen?", s: "Aspirantes por departamento de residencia" + filtro,
-      c: `<div class="dmap"><svg data-r="mapa" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${S.dep ? $("locs").querySelector(".rows")?.outerHTML || "" : H("reg")}</div></div>`},
+      c: S.reg === "Extraprovincial" ? `<div class="dext">${detalleExtra(filas(A))}</div>` : `<div class="dmap"><svg data-r="mapa" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${S.dep ? $("locs").querySelector(".rows")?.outerHTML || "" : H("reg")}</div></div>`},
     {t: txt("tdep"), s: `Ingreso ${A}${filtro}`, c: H("dep")},
     ...(S.reg === "Todas" && !S.dep ? porRegion(A) : []),
     {t: "Género", s: `Ingreso ${A}${filtro}`, c: H("gstack") + H("gleg")},
