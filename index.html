@@ -713,7 +713,7 @@ function metodo() {
   const A = S.anio, m = datos.get(A).meta || {};
   const li = [
     `Fuente ${A}: ${esc((m.archivo || "planilla de aspirantes").replace(/\.(csv|xlsx?|txt)$/i, ""))} (${fmt(m.registros || 0)} aspirantes).`,
-    `Datos tomados de los formularios de SIU Guaraní (UNJu) y de un formulario complementario en la plataforma UNJu Virtual (www.virtualunju.com.ar).`,
+    `Datos tomados de los formularios de SIU Guaraní (UNJu) y de un formulario complementario en la plataforma UNJu Virtual (virtual.unju.edu.ar).`,
     `Sin dato: el aspirante no completó los campos requeridos en ninguno de los dos formularios.`
   ];
   $("metodo").innerHTML = li.map(l => `<li>${l}</li>`).join("");
