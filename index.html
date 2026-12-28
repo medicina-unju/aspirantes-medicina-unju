@@ -260,6 +260,7 @@ footer{padding:0 0 30px;font-size:13px;color:var(--mut)}
 .slide .dk{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:20px}
 .slide .kpi{background:#f1f2f4;padding:20px}.slide .kpi b{font-size:44px}.slide .kpi span,.slide .kpi em{font-size:17px}
 .slide .dmap{display:grid;grid-template-columns:520px 1fr;gap:56px;height:100%;align-items:start}
+.slide .dsub{font-size:18px;margin:0 0 8px;color:#555}.slide .dlist .rows+.dsub{margin-top:22px}.slide .dreg1{max-width:820px}
 .slide .dmap .dm{width:490px;height:490px;overflow:visible}
 .slide svg text{paint-order:stroke;stroke-linejoin:round;font-family:Geist,system-ui,Arial,sans-serif}
 .slide svg.ch{width:100%;display:block}.slide svg.ch text{font-size:19px}
@@ -737,6 +738,25 @@ const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
 let downloads = null;
 function aviso(t) { let a = $("avisopdf"); if (!a) { a = document.createElement("p"); a.id = "avisopdf"; a.className = "aviso wrap"; a.setAttribute("role", "status"); document.querySelector(".ctrl .wrap").after(a); } a.textContent = t; }
 /* PDF en formato presentación 16:9: una idea por diapositiva */
+function porRegion(A) {
+  const rs = filas(A, "Todas"), NT = tot(rs), locs = datos.get(A)?.locs || [];
+  const fila = (n, v, mx, c, base) => `<div class="row" style="--c:${c}"><span>${esc(n)}</span><div class="t"><div class="f" style="width:${100 * v / mx}%"></div></div><span class="v">${fmt(v)}<span>${pct(v, base, 1)}</span></span></div>`;
+  return REG.filter(([n]) => n !== "Sin dato").map(([n]) => {
+    const rr = rs.filter(r => r[0] === n), N = tot(rr); if (!N) return null;
+    const c = COL[n], ext = n === "Extraprovincial";
+    const deps = [...por(ext ? rr.map(r => r[1] === "Exterior" ? [r[0], r[2].replace(/^Exterior \((.*)\)$/, "$1"), ...r.slice(2)] : r) : rr, ext ? 1 : 2)].sort((a, b) => b[1] - a[1]);
+    const md = deps[0][1];
+    let der = "";
+    if (!ext) {
+      const lm = new Map(); for (const [d, l, v] of locs) if (ASP.REGION[d] === n && l !== "Sin precisar") lm.set(l, (lm.get(l) || 0) + v);
+      const ll = [...lm].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      der = `<h3 class="dsub">Localidades con más aspirantes</h3><div class="rows">${ll.map(([l, v]) => fila(l, v, ll[0][1], c, N)).join("")}</div>`;
+    }
+    const izq = `<h3 class="dsub">${ext ? "Provincia o país de residencia" : "Departamentos"}</h3><div class="rows">${deps.slice(0, ext ? 8 : 6).map(([d, v]) => fila(d, v, md, c, N)).join("")}</div>`;
+    return {t: `${n}: ${fmt(N)} aspirantes`, s: `${pct(N, NT, 1)} del total de aspirantes · Ingreso ${A}`,
+      c: ext ? `<div class="dreg1">${izq}</div>` : `<div class="dmap"><svg data-r="mapa" data-reg="${esc(n)}" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${izq}${der}</div></div>`};
+  }).filter(Boolean);
+}
 function diapositivas() {
   const H = id => $(id)?.outerHTML || "", txt = id => $(id)?.textContent || "";
   const svgFijo = id => { const sv = $(id); if (!sv || !sv.innerHTML) return ""; const c = sv.cloneNode(true);
@@ -748,6 +768,7 @@ function diapositivas() {
     {t: S.dep ? `${S.dep}: aspirantes por localidad` : "¿De dónde vienen?", s: "Aspirantes por departamento de residencia" + filtro,
       c: `<div class="dmap"><svg data-r="mapa" data-k="1.35" viewBox="0 0 ${GEO.w} ${GEO.h}" class="dm"></svg><div class="dlist">${S.dep ? $("locs").querySelector(".rows")?.outerHTML || "" : H("reg")}</div></div>`},
     {t: txt("tdep"), s: `Ingreso ${A}${filtro}`, c: H("dep")},
+    ...(S.reg === "Todas" && !S.dep ? porRegion(A) : []),
     {t: "Género", s: `Ingreso ${A}${filtro}`, c: H("gstack") + H("gleg")},
     {t: "Edad", s: txt("corte"), c: H("tramos") + H("hist") + document.querySelector(".hx").outerHTML}
   ];
@@ -773,7 +794,7 @@ $("pdf").addEventListener("click", async () => {
     deck.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
     for (const sv of deck.querySelectorAll("svg[data-r]")) {
       const r = sv.dataset.r;
-      if (r === "mapa") mapa(...ULT.mapa, sv);
+      if (r === "mapa") { const g = S.reg, gd = S.dep; if (sv.dataset.reg) { S.reg = sv.dataset.reg; S.dep = null; } mapa(...ULT.mapa, sv); S.reg = g; S.dep = gd; }
       else if (r === "curva") lineas(sv, ...ULT.curva);
       else if (r === "pend") pendiente(sv, ...ULT.pend, 1.45);
       for (const el of sv.querySelectorAll("*")) { const cs = getComputedStyle(el);
