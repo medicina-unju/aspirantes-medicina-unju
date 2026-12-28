@@ -683,7 +683,7 @@ new MutationObserver(() => render()).observe(document.documentElement, {attribut
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());
 
 function pendiente(box, it, pv, A, k = 1) {
-  const W = box.clientWidth || 500, H = +box.getAttribute("height"), xa = 46 * k, xb = Math.max(140 * k, W * .42), T = 24 * k, B = 8, g = 16 * k;
+  const W = box.clientWidth || 500, H = +box.getAttribute("height"), xa = 46 * k, xb = Math.max(140 * k, W * .42), T = 24 * k, B = 14 * k, g = 16 * k;
   const lg = v => Math.log10(v + 1), mx = Math.max(1, ...it.flatMap(d => [lg(d.a), lg(d.b)])), mn = Math.min(...it.flatMap(d => [lg(d.a), lg(d.b)])), y = v => T + (H - T - B) * (1 - (lg(v) - mn) / Math.max(.01, mx - mn));
   const lado = q => { const l = it.map(d => ({d, y: y(d[q])})).sort((p, r) => p.y - r.y); for (let i = 1; i < l.length; i++) l[i].y = Math.max(l[i].y, l[i - 1].y + g); for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, (i === l.length - 1 ? H - B : l[i + 1].y - g)); return new Map(l.map(o => [o.d, o.y])); };
   const la = lado("a"), lb = lado("b"), color = d => d.b > d.a ? "var(--varon)" : d.b < d.a ? "var(--acc)" : "var(--sd)";
@@ -791,7 +791,7 @@ function diapositivas() {
     {t: "Aspirantes por región y año", s: anios().join(" · "), c: `<div class="dgr">${$("cmpreg").innerHTML}</div>`},
     {t: "Indicadores por año", s: filtro ? S.reg : "Toda la provincia", c: H("cmpind")},
     {t: "Aspirantes por edad", s: txt("scurva"), c: H("lcurva") + `<svg data-r="curva" class="ch" height="440"></svg>`},
-    {t: txt("tpend"), s: txt("spend"), c: `<svg data-r="pend" class="ch" height="500"></svg>`});
+    {t: txt("tpend"), s: txt("spend"), c: `<svg data-r="pend" class="ch" height="470"></svg>`});
   d.push({t: "Fuente y criterios", s: "", c: H("metodo")});
   return d;
 }
