@@ -500,7 +500,7 @@ function render() {
   const extra = S.reg === "Todas" ? [`${fmt(reg.get("Extraprovincial") || 0)}`, `aspirantes de otras provincias (${pct(reg.get("Extraprovincial") || 0, N, 1)})`]
     : [`${pct(N, NT, 1)}`, `del total provincial de aspirantes ${A}`];
   $("kpis").innerHTML = [
-    [fmt(N), S.reg === "Todas" ? `aspirantes ${A}` : `aspirantes de ${esc(S.reg)}`, delta == null ? "" : `<em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${pct(N - Np, Np, 1)} respecto de ${pv}</em>`],
+    [fmt(N), S.reg === "Todas" ? `aspirantes ${A}` : `aspirantes de ${esc(S.reg)}`, ""],
     [pct(gen.get("Mujer") || 0, N - sdForm), "mujeres", ""],
     [med == null ? "–" : med + " años", "edad mediana", medp == null ? "" : `<em class="mut">${medp} años en ${pv}</em>`],
     [extra[0], esc(extra[1]), ""],
